@@ -16,3 +16,13 @@ The original game is https://github.com/dschell3/sprouts, a single
   runner.
 - Removed the GitHub Pages deploy workflow. The game will run inside a
   Reddit post, not on a web page.
+
+## Dec 5, 2026 (later)
+
+- Moved the game into the Devvit post client. The one-file `index.html` became
+  `src/client/sprouts.js` (game logic, unchanged, now a module with a small
+  API), `public/game.html` (markup) and `public/sprouts.css`. The post's
+  in-feed view is `public/splash.html` with a Play button that opens the game
+  in Reddit's expanded (full-screen) web view.
+- The original Playwright gameplay tests now run against the built page over
+  a local http server. All of them pass.

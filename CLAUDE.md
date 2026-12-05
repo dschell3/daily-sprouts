@@ -114,7 +114,13 @@ Pass-and-play is what the original does. Options to explore (decide Sun):
 ---
 
 ## 4. Testing
-- Keep the original Playwright suite (`tests/test_sprouts.py`) passing where it still applies to the game logic.
+- Keep the original Playwright suite (`tests/test_sprouts.py`) passing where it still applies to the game logic. It needs a build first and Python Playwright:
+  ```
+  npm run build
+  pip install playwright
+  CHROME=/path/to/chrome python3 tests/test_sprouts.py   # CHROME optional; in the cloud session use /opt/pw-browsers/chromium-*/chrome-linux64/chrome
+  ```
+  It serves `public/` over a local http server and opens `game.html`. Screenshots land in `tests/mobile.png` and `tests/desktop_over.png`.
 - Add unit tests for `getDailyBoard` (same date → same board; covers all surfaces) and for any logic moved into modules.
 - Manually check in the playtest post: desktop + phone size, every surface on the daily board, game end, stats update.
 - Report what you tested and what you couldn't.

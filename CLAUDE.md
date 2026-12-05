@@ -24,7 +24,7 @@ Game architecture notes from the original repo live in `docs/GAME_NOTES.md` (the
   git config user.name
   git config user.email
   ```
-  Expected: name = `[YOUR NAME AS ON GITHUB]`, email = `dschell2@csus.edu`. If either is wrong or empty, **stop and tell me.** Don't commit.
+  Expected: name = `Darren Schell`, email = `dschell2@csus.edu`. If either is wrong or empty, **stop and tell me.** Don't commit.
 - **No commit signing from this environment.** A signing key that isn't mine shows as "Unverified" on GitHub. Before committing:
   ```
   git config commit.gpgsign false
@@ -38,9 +38,13 @@ Game architecture notes from the original repo live in `docs/GAME_NOTES.md` (the
 - Small, focused commits with clear messages (e.g. `Add daily board seeded by UTC date`).
 
 ### Devvit commands
-- OK to run: `npm install`, `npm run dev` (playtest), `npm run build`, tests.
-- `npm run deploy` / `devvit upload`: **ask me first.**
-- **Never run `devvit publish`.** Hackathon rules say keep the app private and playtest only.
+- OK to run: `npm install`, `npm run build`, `npm test` (types + lint + unit + build).
+- `npm run dev` / `npm run playtest` and `npx devvit init` need a Reddit login and a browser, so they run on Darren's laptop, not in the cloud session. Steps: `docs/LAPTOP_SETUP.md`.
+- `devvit upload`: **ask me first.**
+- **Never run `devvit publish`** (or `npm run publish`). Hackathon rules say keep the app private and playtest only.
+- Node **24** (template requires `>=24`; `.nvmrc` pins 24.18.0). In the cloud session Node 24 may have to be downloaded to the scratchpad and put on `PATH`.
+- Template: Reddit's **Bare** template (`reddit/devvit-template-bare`): plain TypeScript client, Node http server, esbuild, Biome, Node test runner. No React. Client talks to the server with `fetch('api/...')`; server reads `context.postId` / `context.userId` and uses `redis` from `@devvit/web/server`.
+- Don't guess Devvit APIs. Sources, in order: `node_modules/@devvit/web` type definitions, the template code, and developers.reddit.com/docs (reachable from the cloud session with curl).
 
 ---
 
@@ -76,7 +80,7 @@ Get the existing 2D Sprouts game running inside a Reddit post, add a daily loop,
 1. **Devvit Web setup.** Template app running in a test subreddit via `npm run dev`.
 2. **Game in a post.** Move the game from `index.html` into the client. Fit the post size. Mouse and touch both work. Pull game logic into its own module(s) where it's cheap to do so — don't rewrite what works.
 3. **Daily Sprouts #N.** One shared board per day, same for everyone.
-   - Day boundary: **UTC midnight.** N = days since launch date.
+   - Day boundary: **UTC midnight.** N = days since launch date. **Launch date: 2026-12-06 UTC = Daily Sprouts #1** (so the Dec 8 demo post shows #3). One constant; easy to change.
    - The date deterministically picks surface (square / torus / Klein bottle) and seed count (keep it 3–6 for quick games). Possibly Brussels Sprouts on some days.
    - Pure function, e.g. `getDailyBoard(dateUTC) → { n, surface, variant, seeds }`. Unit-test it.
    - Show "Daily Sprouts #N", today's surface, and a countdown to the next board.
@@ -90,13 +94,19 @@ Get the existing 2D Sprouts game running inside a Reddit post, add a daily loop,
 - Free-play mode (any surface/seeds) alongside the daily board.
 - Three.js 3D torus view (read-only mirror of the board).
 
+### Open question: two players on one phone vs. a daily game
+Pass-and-play is what the original does. Options to explore (decide Sun):
+1. Keep pass-and-play, frame it as "challenge a friend" and track shared stats per day.
+2. Solo daily: play against a simple computer (the original roadmap said this is practical for 2–5 seeds via `analyze()`), count moves / result, compare with the subreddit.
+3. Async: Player 1 draws a move, posts the board as a comment or share link, Player 2 continues. Likely too much for the deadline.
+
 ### Not now
-3D drawing, computer opponent, new surfaces.
+3D drawing, new surfaces.
 
 ### Schedule
 | When | Work |
 |---|---|
-| Sat Dec 5 | Repo set up. Node 22. Devvit template running in a test subreddit. |
+| Sat Dec 5 | Repo set up. Node 24. Bare template in the repo, `npm test` green. Darren: `npx devvit init` + first playtest (see `docs/LAPTOP_SETUP.md`). |
 | Sun Dec 6 | Game playable inside the post. Sizing + touch fixed. |
 | Mon Dec 7 | Daily board, Redis stats, how-to-play, README. |
 | Tue Dec 8 | Polish. Upload (with my OK). Demo post. Screenshots. Submit by noon. |

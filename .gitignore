@@ -1,3 +1,7 @@
 # Test output
 tests/*.png
 __pycache__/
+/node_modules/
+/dist/
+/public/*.js*
+/.env

@@ -1,10 +1,21 @@
-import math, os, sys
+import math, os, sys, threading
+from functools import partial
+from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(__file__).resolve().parent
-URL = (ROOT / "index.html").as_uri()
+# The game is public/game.html plus the bundled public/game.js (run `npm run build` first).
+# It is an ES module, so it has to come over http, not file://.
+PUBLIC = ROOT / "public"
+if not (PUBLIC / "game.js").exists():
+    sys.exit("public/game.js is missing. Run `npm run build` first.")
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+server = HTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(PUBLIC)))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{server.server_port}/game.html"
 CHROME = os.environ.get("CHROME")  # optional path to a Chrome binary; default uses Playwright's Chromium
 
 def interp(pts, step=4):

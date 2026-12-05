@@ -4,34 +4,303 @@
     <meta charset="utf-8">
     <meta
       name="viewport"
-      content="width=device-width, maximum-scale=1, minimum-scale=1, user-scalable=no"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     >
     <title>Daily Sprouts</title>
+    <link rel="stylesheet" href="sprouts.css">
     <link rel="modulepreload" href="game.js">
-    <style>
-    body {
-      margin: 0;
-      width: 100dvw;
-      height: 100dvh;
-      overflow: hidden;
-      display: grid;
-      place-items: center;
-    }
-    main {
-      display: grid;
-      gap: 1rem;
-      justify-items: center;
-    }
-    </style>
   </head>
   <body>
-    <main>
-      <div class="counter">
-        <button id="dec-btn" type="button">-</button>
-        <output id="counter">0</output>
-        <button id="inc-btn" type="button">+</button>
-      </div>
-    </main>
+    <div class="wrap">
+      <header>
+        <h1>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              d="M16 30 V15"
+              stroke="var(--p1)"
+              stroke-width="3"
+              stroke-linecap="round"
+              fill="none"
+            />
+            <path
+              d="M16 17 C 9 17 5 12 5 6 C 12 6 16 10 16 17 Z"
+              fill="var(--p1)"
+            />
+            <path
+              d="M16 14 C 22 14 27 10 27 4 C 20 4 16 8 16 14 Z"
+              fill="var(--pip)"
+              stroke="var(--p1)"
+              stroke-width="1.5"
+            />
+          </svg>
+          <span id="title">Sprouts</span>
+        </h1>
+        <p class="sub" id="sub">
+          Grow vines between seeds. Every vine sprouts a new seed. If you can't
+          grow a vine on your turn, you lose.
+        </p>
+        <p class="switch" id="switch"></p>
+      </header>
+
+      <main>
+        <section class="card board-card" aria-label="Garden">
+          <div class="status">
+            <div class="turn" id="turn"></div>
+            <div class="count" id="count"></div>
+          </div>
+          <svg
+            id="svg"
+            viewBox="-10 -10 520 520"
+            role="img"
+            aria-label="Garden bed"
+          >
+            <defs>
+              <radialGradient id="seedFill" cx="38%" cy="32%" r="72%">
+                <stop offset="0" style="stop-color:var(--seed-hi)" />
+                <stop offset="1" style="stop-color:var(--seed)" />
+              </radialGradient>
+              <radialGradient id="wiltFill" cx="38%" cy="32%" r="72%">
+                <stop offset="0" style="stop-color:var(--wilt-hi)" />
+                <stop offset="1" style="stop-color:var(--wilt)" />
+              </radialGradient>
+              <pattern
+                id="soil"
+                width="22"
+                height="22"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle class="speck" cx="5" cy="6" r="1.2" />
+                <circle class="speck" cx="16" cy="15" r="0.9" />
+                <circle class="speck" cx="13" cy="3" r="0.7" />
+              </pattern>
+            </defs>
+            <rect class="frame" x="-6" y="-6" width="512" height="512" rx="8" />
+            <rect class="bed" x="0" y="0" width="500" height="500" />
+            <rect x="0" y="0" width="500" height="500" fill="url(#soil)" />
+            <rect id="turnRing" x="2" y="2" width="496" height="496" />
+            <g id="gSeams" class="seams"></g>
+            <g id="gEdges"></g>
+            <path id="stroke" class="stroke" d="" />
+            <g id="gPending"></g>
+            <g id="gSpots"></g>
+          </svg>
+          <p class="msg" id="msg" aria-live="polite"></p>
+          <div class="win" id="win" hidden></div>
+          <div class="controls">
+            <button class="btn" type="button" id="btnStuck">I'm stuck</button>
+            <button class="btn" type="button" id="btnHint" hidden>
+              Show a hint
+            </button>
+            <button class="btn solid" type="button" id="btnNew">
+              New game
+            </button>
+          </div>
+          <button class="quiet" type="button" id="btnGiveUp" hidden>
+            Give up
+          </button>
+        </section>
+
+        <aside>
+          <section class="card">
+            <details class="fold" id="settingsFold" open>
+              <summary><h2>Settings</h2></summary>
+              <div class="row">
+                <p class="row-label">Game</p>
+                <div class="pills" role="group" aria-label="Game">
+                  <button class="pill" type="button" data-game="sprouts">
+                    Sprouts
+                  </button>
+                  <button class="pill" type="button" data-game="brussels">
+                    Brussels Sprouts
+                  </button>
+                </div>
+              </div>
+              <div class="row">
+                <p class="row-label" id="seedLabel">Starting seeds</p>
+                <div
+                  class="pills"
+                  id="seedPills"
+                  role="group"
+                  aria-label="Starting seeds"
+                ></div>
+              </div>
+              <div class="row">
+                <p class="row-label">End of game</p>
+                <div class="pills" role="group" aria-label="End of game">
+                  <button class="pill" type="button" data-mode="auto">
+                    Auto
+                  </button>
+                  <button class="pill" type="button" data-mode="challenge">
+                    Challenge
+                  </button>
+                </div>
+                <p class="note" id="modeNote"></p>
+              </div>
+              <div class="row">
+                <p class="row-label">Helpers</p>
+                <div class="pills" role="group" aria-label="Helpers">
+                  <button class="pill" type="button" data-helpers="on">
+                    On
+                  </button>
+                  <button class="pill" type="button" data-helpers="off">
+                    Off
+                  </button>
+                </div>
+                <p class="note" id="helpersNote">
+                  Green dots show how many vines a seed can still take. Full
+                  seeds turn grey.
+                </p>
+              </div>
+              <div class="row">
+                <p class="row-label">Surface</p>
+                <div class="pills" role="group" aria-label="Surface">
+                  <button class="pill" type="button" data-surface="square">
+                    Square
+                  </button>
+                  <button class="pill" type="button" data-surface="torus">
+                    Torus
+                  </button>
+                  <button class="pill" type="button" data-surface="klein">
+                    Klein bottle
+                  </button>
+                </div>
+                <p class="note" id="surfaceNote"></p>
+              </div>
+            </details>
+          </section>
+
+          <section class="card">
+            <details class="fold" id="logFold">
+              <summary><h2>Move log</h2></summary>
+              <ol id="log"></ol>
+              <p class="muted" id="logEmpty">
+                No moves yet. Player 1 goes first.
+              </p>
+            </details>
+          </section>
+
+          <section class="card">
+            <details class="fold">
+              <summary><h2>Scoreboard</h2></summary>
+              <table>
+                <thead>
+                  <tr>
+                    <th id="scoreHead">Seeds</th>
+                    <th>Games</th>
+                    <th>P1 wins</th>
+                    <th>P2 wins</th>
+                  </tr>
+                </thead>
+                <tbody id="scores"></tbody>
+              </table>
+            </details>
+          </section>
+
+          <section class="card">
+            <details id="howSprouts">
+              <summary>How to play</summary>
+              <ol>
+                <li>
+                  The garden starts with a few seeds. Player 1 goes first.
+                </li>
+                <li>
+                  On your turn, drag a vine from one seed to another seed. Or
+                  loop it back to the same seed.
+                </li>
+                <li>A new seed sprouts in the middle of your vine.</li>
+                <li>
+                  Vines can't cross each other or themselves. They can't pass
+                  through a seed.
+                </li>
+                <li>A seed can hold at most 3 vines. A loop counts as 2.</li>
+                <li>
+                  If you can't grow a vine on your turn, you lose. The last
+                  player to move wins.
+                </li>
+              </ol>
+            </details>
+            <details id="howBrussels" hidden>
+              <summary>How to play</summary>
+              <ol>
+                <li>
+                  The garden starts with a few crosses. Each cross has 4 free
+                  arms. Player 1 goes first.
+                </li>
+                <li>
+                  On your turn, drag a vine from a free arm to another free arm.
+                  It can be an arm of the same cross.
+                </li>
+                <li>
+                  A new cross grows across the middle of your vine. It has 2
+                  free arms, one on each side.
+                </li>
+                <li>
+                  Vines can't cross each other, themselves, or the arms of a
+                  cross.
+                </li>
+                <li>Each arm takes one vine.</li>
+                <li>
+                  If you can't join two arms on your turn, you lose. The last
+                  player to move wins.
+                </li>
+              </ol>
+            </details>
+            <details>
+              <summary>Auto vs Challenge</summary>
+              <ul>
+                <li>
+                  <strong>Auto:</strong>
+                  the game spots the end for you and names the winner.
+                </li>
+                <li>
+                  <strong>Challenge:</strong>
+                  the game never tells you it's over. When you think you have no
+                  move, tap "I'm stuck". The game checks your claim.
+                </li>
+              </ul>
+            </details>
+            <details id="curious">
+              <summary>For the curious (spoilers)</summary>
+              <ul>
+                <li>
+                  Each seed starts with 3 free shoots. A move uses 2 shoots, and
+                  the new seed brings 1. So every move removes exactly 1 shoot
+                  from the garden.
+                </li>
+                <li>
+                  That means a game with <em>n</em> seeds lasts at most 3<em
+                    >n</em
+                  >
+                  − 1 moves. Why not 3<em>n</em>? Look at the last seed that
+                  sprouts.
+                </li>
+                <li>
+                  On the flat square, a game also always lasts at least 2<em
+                    >n</em
+                  >
+                  moves.
+                </li>
+                <li>
+                  On the flat square, with perfect play, Player 1 seems to win
+                  exactly when <em>n</em> leaves a remainder of 3, 4 or 5 when
+                  divided by 6. Computers have checked this for many values of
+                  <em>n</em>, but nobody has proved it yet.
+                </li>
+                <li>
+                  On the torus and the Klein bottle, a loop around the surface
+                  fences nothing off. Both sides of it are the same patch of
+                  soil. Does that change who wins?
+                </li>
+              </ul>
+            </details>
+          </section>
+        </aside>
+      </main>
+
+      <footer>
+        Sprouts was invented by John Conway and Michael Paterson in 1967.
+      </footer>
+    </div>
     <script src="game.js" type="module"></script>
   </body>
 </html>

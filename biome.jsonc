@@ -7,7 +7,9 @@
       "public/*.html",
       "*.json",
       "*.jsonc",
-      "!public/*.js*"
+      "!public/*.js*",
+      "!src/client/sprouts.js",
+      "!src/client/sprouts.d.ts"
     ]
   },
   "formatter": {
@@ -27,6 +29,11 @@
   "linter": {
     "domains": {"project": "all"},
     "rules": {
+      "a11y": {
+        // The pill groups are <div role="group" aria-label>, which is valid ARIA; a <fieldset>
+        // would need its default border and legend restyled for nothing.
+        "useSemanticElements": "off"
+      },
       "correctness": {
         // Biome resolves conditional exports without the browser condition,
         // which reports false positives for `@devvit/web/client` named exports.

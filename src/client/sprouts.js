@@ -1,378 +1,8 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sprouts</title>
-<style>
-  /* Garden theme. Layout: board card on the left, panel on the right; stacks to one column on phones */
-  :root {
-    --bg: #eef2e6;
-    --bg2: #e3ead6;
-    --leaf: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22140%22%20height=%22140%22%20viewBox=%220%200%20140%20140%22%3E%3Cg%20fill=%22%25232a3a22%22%3E%3Cpath%20d=%22M24%2014c-8%206-11%2016-7%2027%2010-4%2014-14%207-27z%22/%3E%3Cpath%20transform=%22rotate(35%2092%2048)%22%20d=%22M92%2034c-7%205-9%2013-6%2022%208-3%2011-11%206-22z%22/%3E%3Cpath%20transform=%22rotate(-50%2050%20104)%22%20d=%22M50%2090c-6%205-8%2012-5%2020%207-3%2010-10%205-20z%22/%3E%3Cpath%20transform=%22rotate(70%20118%20112)%22%20d=%22M118%20100c-5%204-7%2010-4%2017%206-3%208-9%204-17z%22/%3E%3C/g%3E%3C/svg%3E");
-    --leaf-op: .035;
-    --card: #fbfcf7;
-    --ink: #23301f;
-    --muted: #5f6e57;
-    --line: #d5dfca;
-    --bed: #efe5d3;
-    --speck: #ddcdb2;
-    --frame: #a47c55;
-    --p1: #2e7d4f;
-    --p2: #c0622b;
-    --seed: #6f4e33;
-    --seed-hi: #a07a58;
-    --pip: #9be07a;
-    --wilt: #c3b8a6;
-    --wilt-hi: #e2dacc;
-    --bad: #c23b2e;
-    --hint: #e0a100;
-    --btn-bg: #ffffff;
-    --solid: #23301f;
-    --solid-ink: #ffffff;
-    --ring: #fbfcf7;
-    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #3a3024; --bg2: #2c241b; --leaf: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22140%22%20height=%22140%22%20viewBox=%220%200%20140%20140%22%3E%3Cg%20fill=%22%2523cfe0c0%22%3E%3Cpath%20d=%22M24%2014c-8%206-11%2016-7%2027%2010-4%2014-14%207-27z%22/%3E%3Cpath%20transform=%22rotate(35%2092%2048)%22%20d=%22M92%2034c-7%205-9%2013-6%2022%208-3%2011-11%206-22z%22/%3E%3Cpath%20transform=%22rotate(-50%2050%20104)%22%20d=%22M50%2090c-6%205-8%2012-5%2020%207-3%2010-10%205-20z%22/%3E%3Cpath%20transform=%22rotate(70%20118%20112)%22%20d=%22M118%20100c-5%204-7%2010-4%2017%206-3%208-9%204-17z%22/%3E%3C/g%3E%3C/svg%3E"); --leaf-op: .04; --card: #1f271c; --ink: #e7eedf; --muted: #a3b298; --line: #3a4236;
-      --bed: #2c2519; --speck: #3b3223; --frame: #7a5a3c;
-      --p1: #5cc08a; --p2: #ec8a52; --seed: #d2a676; --seed-hi: #f0d1a6; --pip: #2d6a2e; --wilt: #5e574c; --wilt-hi: #7d7466;
-      --bad: #ff6b5b; --hint: #ffc83d; --btn-bg: #283224; --solid: #e7eedf; --solid-ink: #151b13;
-      --ring: #1f271c;
-      color-scheme: dark;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    min-height: 100vh;
-    font-family: var(--font);
-    font-size: 16px;
-    background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%) fixed;
-    color: var(--ink);
-    line-height: 1.45;
-  }
-  /* Faint leaves scattered over the page, drawn inline so they flip with the theme */
-  body::before {
-    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background-image: var(--leaf); background-size: 140px 140px;
-    opacity: var(--leaf-op);
-  }
-  .wrap {
-    max-width: 1060px;
-    margin: 0 auto;
-    padding-block: 16px 28px;
-    padding-left: max(12px, env(safe-area-inset-left, 0px));
-    padding-right: max(12px, env(safe-area-inset-right, 0px));
-  }
-  header { text-align: center; padding-block: 4px 12px; }
-  h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: 8px; }
-  h1 svg { width: 30px; height: 30px; }
-  .sub { margin: 6px auto 0; color: var(--muted); max-width: 560px; text-wrap: balance; }
-  .switch { margin: 6px 0 0; color: var(--muted); font-size: 0.88rem; }
-  .switch a { color: var(--p1); font-weight: 600; }
-
-  main {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 310px;
-    gap: 18px;
-    align-items: start;
-  }
-  @media (max-width: 840px) { main { grid-template-columns: 1fr; } }
-  aside { display: grid; gap: 14px; min-width: 0; }
-
-  .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 16px;
-    min-width: 0;
-  }
-  @media (max-width: 520px) { .board-card { padding: 10px; } }
-  h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; }
-  /* Side cards fold up: the heading is the summary */
-  .fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 24px; }
-  .fold > summary::-webkit-details-marker { display: none; }
-  .fold > summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); margin-left: 2px; transition: transform .15s; }
-  .fold[open] > summary::before { transform: rotate(45deg); }
-  .fold > summary h2 { margin: 0; }
-  .fold[open] > summary { margin-bottom: 10px; }
-  @media (prefers-reduced-motion: reduce) { .fold > summary::before { transition: none; } }
-
-  .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-  .turn { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: 700; }
-  .chip { width: 18px; height: 18px; border-radius: 50%; flex: none; }
-  .count { color: var(--muted); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
-
-  #svg {
-    width: 100%; height: auto; display: block;
-    max-height: 72vh;
-    touch-action: none;
-    -webkit-user-select: none; user-select: none;
-    -webkit-touch-callout: none;
-    cursor: crosshair;
-  }
-  .frame { fill: var(--frame); }
-  .bed { fill: var(--bed); }
-  .speck { fill: var(--speck); }
-  #turnRing { fill: none; stroke-width: 4; transition: stroke .35s; }
-  .seams { fill: var(--bed); stroke: var(--frame); stroke-width: 0.6; }
-  .vine { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
-  .vine-hi { fill: none; stroke: #ffffff; stroke-opacity: .3; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
-  .stroke { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
-  .stroke.bad { stroke: var(--bad) !important; stroke-dasharray: 6 5; opacity: .95; }
-  .stroke.waiting { stroke-dasharray: 8 6; opacity: .55; }
-  .pickup { fill: none; stroke-width: 3.5; animation: pulse 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-  .seed-body { fill: url(#seedFill); stroke: var(--ring); stroke-width: 2.5; }
-  .wilt .seed-body { fill: url(#wiltFill); }
-  .arm { stroke: var(--seed); stroke-width: 4; stroke-linecap: round; }
-  .wilt .arm { stroke: var(--wilt); }
-  .cross .seed-body { stroke-width: 1.5; }
-  .pip { fill: var(--pip); }
-  .ring { fill: none; stroke-width: 3; stroke-dasharray: 4 4; }
-  .hintring { fill: none; stroke: var(--hint); stroke-width: 3.5; animation: pulse 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-  .pop { animation: pop .5s cubic-bezier(.3,1.6,.6,1) both; transform-box: fill-box; transform-origin: center; }
-  /* A new vine draws itself from the start seed; the second half waits for the first */
-  .grow { animation: grow linear both; }
-  /* Game over: the winner's vines glow, the loser's fade back, leftover shoots wither */
-  .vine { transition: opacity .8s; }
-  #svg[data-over="1"] .vine.p2, #svg[data-over="2"] .vine.p1 { opacity: .4; }
-  #svg[data-over="1"] .vine.p1 { filter: drop-shadow(0 0 3px var(--p1)); }
-  #svg[data-over="2"] .vine.p2 { filter: drop-shadow(0 0 3px var(--p2)); }
-  #svg[data-over] .pip { animation: wither .9s ease-in .3s both; }
-  @keyframes wither { to { opacity: 0; transform: scale(.4); } }
-  #svg[data-over] .pip { transform-box: fill-box; transform-origin: center; }
-  @keyframes grow { to { stroke-dashoffset: 0; } }
-  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
-  @keyframes pulse { 0%,100% { transform: scale(1); opacity: .7; } 50% { transform: scale(1.25); opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) {
-    .hintring, .pop, .grow, .pickup { animation: none; } .grow { stroke-dashoffset: 0 !important; }
-    .vine { transition: none; } #svg[data-over] .pip { animation: none; opacity: 0; }
-  }
-
-  .msg { color: var(--muted); font-size: 0.92rem; margin: 8px 0 0; text-align: center; min-height: 1.4em; }
-  .msg.bad { color: var(--bad); font-weight: 600; }
-  .win {
-    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
-    background: var(--btn-bg); border: 2px solid currentColor; font-weight: 600;
-  }
-  .win p { margin: 4px 0 0; font-weight: 400; color: var(--ink); font-size: 0.93rem; }
-
-  .controls { display: flex; gap: 8px; margin-top: 12px; }
-  .controls .btn { flex: 1; }
-  .btn {
-    font: inherit; font-weight: 700; border-radius: 10px; padding: 12px 10px; min-height: 46px; cursor: pointer;
-    border: 1px solid var(--line); background: var(--btn-bg); color: var(--ink);
-  }
-  .btn.solid { background: var(--solid); color: var(--solid-ink); border-color: var(--solid); }
-  .btn[hidden] { display: none; }
-  .quiet {
-    display: block; margin: 4px auto 0; min-height: 38px; padding: 8px 12px;
-    font: inherit; font-size: 0.85rem; color: var(--muted); background: none; border: none;
-    text-decoration: underline; cursor: pointer;
-  }
-  .quiet[hidden] { display: none; }
-  .btn:focus-visible, .pill:focus-visible { outline: 3px solid var(--p1); outline-offset: 2px; }
-
-  .row { margin-bottom: 12px; }
-  .row:last-child { margin-bottom: 0; }
-  .row-label { color: var(--muted); font-size: 0.88rem; margin: 0 0 6px; }
-  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
-  .pill {
-    border: 1px solid var(--line); background: var(--btn-bg); color: var(--ink);
-    padding: 7px 13px; min-height: 38px; border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer;
-  }
-  .pill[aria-pressed="true"] { background: var(--solid); color: var(--solid-ink); border-color: var(--solid); }
-  .pill:disabled { opacity: .45; cursor: not-allowed; }
-  .pill small { font-weight: 400; }
-  .note { color: var(--muted); font-size: 0.82rem; margin: 6px 0 0; }
-
-  ol#log { margin: 0; padding-left: 26px; max-height: 190px; overflow-y: auto; font-size: 0.93rem; }
-  ol#log li { margin: 2px 0; }
-  .muted { color: var(--muted); font-size: 0.9rem; margin: 0; }
-
-  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
-  th, td { text-align: center; padding: 6px 4px; border-bottom: 1px solid var(--line); }
-  th:first-child, td:first-child { text-align: left; }
-  tr.current td { font-weight: 700; }
-
-  details summary { cursor: pointer; font-weight: 600; }
-  details ol, details ul { padding-left: 20px; margin: 8px 0 0; font-size: 0.93rem; }
-  details li { margin: 3px 0; }
-  details + details { margin-top: 10px; }
-  footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding-top: 16px; }
-</style>
-</head>
-<body>
-
-<div class="wrap">
-  <header>
-    <h1>
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16 30 V15" stroke="var(--p1)" stroke-width="3" stroke-linecap="round" fill="none"/>
-        <path d="M16 17 C 9 17 5 12 5 6 C 12 6 16 10 16 17 Z" fill="var(--p1)"/>
-        <path d="M16 14 C 22 14 27 10 27 4 C 20 4 16 8 16 14 Z" fill="var(--pip)" stroke="var(--p1)" stroke-width="1.5"/>
-      </svg>
-      <span id="title">Sprouts</span>
-    </h1>
-    <p class="sub" id="sub">Grow vines between seeds. Every vine sprouts a new seed. If you can't grow a vine on your turn, you lose.</p>
-    <p class="switch" id="switch"></p>
-  </header>
-
-  <main>
-    <section class="card board-card" aria-label="Garden">
-      <div class="status">
-        <div class="turn" id="turn"></div>
-        <div class="count" id="count"></div>
-      </div>
-      <svg id="svg" viewBox="-10 -10 520 520" role="img" aria-label="Garden bed">
-        <defs>
-          <radialGradient id="seedFill" cx="38%" cy="32%" r="72%">
-            <stop offset="0" style="stop-color:var(--seed-hi)"/>
-            <stop offset="1" style="stop-color:var(--seed)"/>
-          </radialGradient>
-          <radialGradient id="wiltFill" cx="38%" cy="32%" r="72%">
-            <stop offset="0" style="stop-color:var(--wilt-hi)"/>
-            <stop offset="1" style="stop-color:var(--wilt)"/>
-          </radialGradient>
-          <pattern id="soil" width="22" height="22" patternUnits="userSpaceOnUse">
-            <circle class="speck" cx="5" cy="6" r="1.2"/>
-            <circle class="speck" cx="16" cy="15" r="0.9"/>
-            <circle class="speck" cx="13" cy="3" r="0.7"/>
-          </pattern>
-        </defs>
-        <rect class="frame" x="-6" y="-6" width="512" height="512" rx="8"/>
-        <rect class="bed" x="0" y="0" width="500" height="500"/>
-        <rect x="0" y="0" width="500" height="500" fill="url(#soil)"/>
-        <rect id="turnRing" x="2" y="2" width="496" height="496"/>
-        <g id="gSeams" class="seams"></g>
-        <g id="gEdges"></g>
-        <path id="stroke" class="stroke" d=""/>
-        <g id="gPending"></g>
-        <g id="gSpots"></g>
-      </svg>
-      <p class="msg" id="msg" aria-live="polite"></p>
-      <div class="win" id="win" hidden></div>
-      <div class="controls">
-        <button class="btn" id="btnStuck">I'm stuck</button>
-        <button class="btn" id="btnHint" hidden>Show a hint</button>
-        <button class="btn solid" id="btnNew">New game</button>
-      </div>
-      <button class="quiet" id="btnGiveUp" hidden>Give up</button>
-    </section>
-
-    <aside>
-      <section class="card">
-        <details class="fold" id="settingsFold" open>
-        <summary><h2>Settings</h2></summary>
-        <div class="row">
-          <p class="row-label">Game</p>
-          <div class="pills" role="group" aria-label="Game">
-            <button class="pill" data-game="sprouts">Sprouts</button>
-            <button class="pill" data-game="brussels">Brussels Sprouts</button>
-          </div>
-        </div>
-        <div class="row">
-          <p class="row-label" id="seedLabel">Starting seeds</p>
-          <div class="pills" id="seedPills" role="group" aria-label="Starting seeds"></div>
-        </div>
-        <div class="row">
-          <p class="row-label">End of game</p>
-          <div class="pills" role="group" aria-label="End of game">
-            <button class="pill" data-mode="auto">Auto</button>
-            <button class="pill" data-mode="challenge">Challenge</button>
-          </div>
-          <p class="note" id="modeNote"></p>
-        </div>
-        <div class="row">
-          <p class="row-label">Helpers</p>
-          <div class="pills" role="group" aria-label="Helpers">
-            <button class="pill" data-helpers="on">On</button>
-            <button class="pill" data-helpers="off">Off</button>
-          </div>
-          <p class="note" id="helpersNote">Green dots show how many vines a seed can still take. Full seeds turn grey.</p>
-        </div>
-        <div class="row">
-          <p class="row-label">Surface</p>
-          <div class="pills" role="group" aria-label="Surface">
-            <button class="pill" data-surface="square">Square</button>
-            <button class="pill" data-surface="torus">Torus</button>
-            <button class="pill" data-surface="klein">Klein bottle</button>
-          </div>
-          <p class="note" id="surfaceNote"></p>
-        </div>
-        </details>
-      </section>
-
-      <section class="card">
-        <details class="fold" id="logFold">
-        <summary><h2>Move log</h2></summary>
-        <ol id="log"></ol>
-        <p class="muted" id="logEmpty">No moves yet. Player 1 goes first.</p>
-        </details>
-      </section>
-
-      <section class="card">
-        <details class="fold">
-        <summary><h2>Scoreboard</h2></summary>
-        <table>
-          <thead><tr><th id="scoreHead">Seeds</th><th>Games</th><th>P1 wins</th><th>P2 wins</th></tr></thead>
-          <tbody id="scores"></tbody>
-        </table>
-        </details>
-      </section>
-
-      <section class="card">
-        <details id="howSprouts">
-          <summary>How to play</summary>
-          <ol>
-            <li>The garden starts with a few seeds. Player 1 goes first.</li>
-            <li>On your turn, drag a vine from one seed to another seed. Or loop it back to the same seed.</li>
-            <li>A new seed sprouts in the middle of your vine.</li>
-            <li>Vines can't cross each other or themselves. They can't pass through a seed.</li>
-            <li>A seed can hold at most 3 vines. A loop counts as 2.</li>
-            <li>If you can't grow a vine on your turn, you lose. The last player to move wins.</li>
-          </ol>
-        </details>
-        <details id="howBrussels" hidden>
-          <summary>How to play</summary>
-          <ol>
-            <li>The garden starts with a few crosses. Each cross has 4 free arms. Player 1 goes first.</li>
-            <li>On your turn, drag a vine from a free arm to another free arm. It can be an arm of the same cross.</li>
-            <li>A new cross grows across the middle of your vine. It has 2 free arms, one on each side.</li>
-            <li>Vines can't cross each other, themselves, or the arms of a cross.</li>
-            <li>Each arm takes one vine.</li>
-            <li>If you can't join two arms on your turn, you lose. The last player to move wins.</li>
-          </ol>
-        </details>
-        <details>
-          <summary>Auto vs Challenge</summary>
-          <ul>
-            <li><strong>Auto:</strong> the game spots the end for you and names the winner.</li>
-            <li><strong>Challenge:</strong> the game never tells you it's over. When you think you have no move, tap "I'm stuck". The game checks your claim.</li>
-          </ul>
-        </details>
-        <details id="curious">
-          <summary>For the curious (spoilers)</summary>
-          <ul>
-            <li>Each seed starts with 3 free shoots. A move uses 2 shoots, and the new seed brings 1. So every move removes exactly 1 shoot from the garden.</li>
-            <li>That means a game with <em>n</em> seeds lasts at most 3<em>n</em> − 1 moves. Why not 3<em>n</em>? Look at the last seed that sprouts.</li>
-            <li>On the flat square, a game also always lasts at least 2<em>n</em> moves.</li>
-            <li>On the flat square, with perfect play, Player 1 seems to win exactly when <em>n</em> leaves a remainder of 3, 4 or 5 when divided by 6. Computers have checked this for many values of <em>n</em>, but nobody has proved it yet.</li>
-            <li>On the torus and the Klein bottle, a loop around the surface fences nothing off. Both sides of it are the same patch of soil. Does that change who wins?</li>
-          </ul>
-        </details>
-      </section>
-    </aside>
-  </main>
-
-  <footer>Draft prototype · Sprouts was invented by John Conway and Michael Paterson in 1967</footer>
-</div>
-
-<script>
-(function () {
-  'use strict';
+// The Sprouts game: board, drawing rules, region analysis and rendering. Ported from the
+// single-file browser version (dschell3/sprouts, index.html) with the game logic unchanged.
+// `initSprouts(opts)` wires it to the markup in game.html and returns a small API.
+//   opts.onEnd({ winner, moves, n, surface, variant })  called when a game ends
+export function initSprouts(opts = {}) {
 
   // ---- Board geometry (board units; the bed is B x B) ----
   const B = 500;
@@ -1056,6 +686,7 @@
     scores[variant][n].games++;
     scores[variant][n]['p' + w]++;
     setMsg('');
+    if (opts.onEnd) opts.onEnd({ winner: w, moves: moveCount, n, surface, variant });
   }
 
   function stuck() {
@@ -1272,7 +903,7 @@
     const [lo, hi] = SEEDS[variant];
     for (let k = lo; k <= hi; k++) {
       const b = document.createElement('button');
-      b.className = 'pill'; b.dataset.seeds = k; b.textContent = k;
+      b.className = 'pill'; b.type = 'button'; b.dataset.seeds = k; b.textContent = k;
       b.addEventListener('click', () => { n = k; newGame(); });
       seedPills.appendChild(b);
     }
@@ -1336,11 +967,20 @@
     },
   };
 
+  // Set up a board: any of surface, seed count and variant. Starts a new game.
+  function setup(cfg) {
+    if (cfg.variant && cfg.variant in SEEDS) variant = cfg.variant;
+    if (cfg.surface && cfg.surface in SURFACES) surface = cfg.surface;
+    const [lo, hi] = SEEDS[variant];
+    if (cfg.n) n = Math.min(hi, Math.max(lo, cfg.n));
+    buildSeedPills();
+    newGame();
+  }
+
   variant = (location.hash.replace('#', '') in SEEDS) ? location.hash.replace('#', '') : 'sprouts';
   if (brussels()) n = Math.min(SEEDS.brussels[1], Math.max(SEEDS.brussels[0], n));
   buildSeedPills();
   newGame();
-})();
-</script>
-</body>
-</html>
+
+  return { setup, newGame, state: window.__sprouts.state, load: window.__sprouts.load };
+}

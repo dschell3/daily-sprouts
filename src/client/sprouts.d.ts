@@ -13,12 +13,16 @@ export type SproutsOptions = {
   onEnd?: (end: GameEnd) => void
   /** Daily board: the caller owns the header text; the address hash is ignored. */
   fixedBoard?: boolean
+  /** Solo play: Player 2 is the computer, which plays random legal moves. */
+  opponent?: 'computer'
 }
 
 export type SproutsGame = {
   /** Set surface, seed count and/or variant, then start a new game. */
   setup(cfg: {surface?: Surface; n?: number; variant?: Variant}): void
   newGame(): void
+  /** A random legal move for whoever's turn it is. False if none could be drawn. */
+  computerMove(): boolean
   state(): unknown
   load(position: unknown): void
 }

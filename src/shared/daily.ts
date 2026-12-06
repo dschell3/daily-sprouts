@@ -55,12 +55,16 @@ function mix(seed: number): number {
 // launch show all three surfaces.
 const SALT = 7
 
+/** Brussels Sprouts days are off until the computer opponent can play that variant. */
+export const BRUSSELS_DAYS = false
+
 export function getDailyBoard(date: Date): DailyBoard {
   const day = dayNumber(date)
   const h = mix(day * 1000 + SALT)
   // About one day in five is Brussels Sprouts. Its games are longer (5n - 2 moves on the
-  // square), so it gets 2 or 3 crosses; Sprouts gets 3 to 6 seeds.
-  const brussels = h % 5 === 0
+  // square), so it gets 2 or 3 crosses; Sprouts gets 3 to 6 seeds. Off until the computer
+  // opponent can play it.
+  const brussels = BRUSSELS_DAYS && h % 5 === 0
   const variant: Variant = brussels ? 'brussels' : 'sprouts'
   const n = brussels ? 2 + ((h >>> 3) % 2) : 3 + ((h >>> 3) % 4)
   const surfaces: Surface[] = ['square', 'torus', 'klein']

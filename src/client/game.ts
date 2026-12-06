@@ -2,9 +2,12 @@ import {countdownText, describeBoard} from '../shared/daily.ts'
 import {fetchDaily} from './fetch.ts'
 import {initSprouts} from './sprouts.js'
 
-// `game.html?free` is free play: every surface and seed count, as in the original game.
-// Without it, the page is today's Daily Sprouts board.
-const free = new URLSearchParams(location.search).has('free')
+// `game.html?free` is free play: every surface and seed count, as in the original game,
+// two players on one screen. Add `&cpu` to play the computer. Without `free`, the page is
+// today's Daily Sprouts board against the computer.
+const params = new URLSearchParams(location.search)
+const free = params.has('free')
+const opponent = !free || params.has('cpu') ? 'computer' : undefined
 
 const $ = (id: string): HTMLElement => {
   const el = document.getElementById(id)
@@ -14,7 +17,7 @@ const $ = (id: string): HTMLElement => {
 
 async function daily(): Promise<void> {
   document.body.dataset.daily = '1'
-  const game = initSprouts({fixedBoard: true})
+  const game = initSprouts({fixedBoard: true, opponent})
   const board = await fetchDaily()
   game.setup({variant: board.variant, surface: board.surface, n: board.n})
 
@@ -34,5 +37,5 @@ async function daily(): Promise<void> {
   setInterval(tick, 30000)
 }
 
-if (free) initSprouts()
+if (free) initSprouts({opponent})
 else void daily()

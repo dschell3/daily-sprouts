@@ -4,7 +4,12 @@
 //   opts.onEnd({ winner, moves, n, surface, variant })  called when a game ends
 //   opts.fixedBoard  true for the daily board: the header text and the address hash are
 //                    left to the caller, and the game/seed/surface pills are not used
+//   opts.opponent    'computer' for solo play: Player 2 is the computer (random legal moves)
 export function initSprouts(opts = {}) {
+  const cpu = opts.opponent === 'computer';
+  const NAME = cpu ? { 1: 'You', 2: 'The computer' } : { 1: 'Player 1', 2: 'Player 2' };
+  const turnText = p => cpu ? (p === 1 ? 'Your turn' : 'The computer is thinking…') : `Player ${p}'s turn`;
+  const winText = w => cpu ? (w === 1 ? 'You win!' : 'The computer wins') : `Player ${w} wins!`;
 
   // ---- Board geometry (board units; the bed is B x B) ----
   const B = 500;
@@ -44,6 +49,7 @@ export function initSprouts(opts = {}) {
   let analysis = { movable: true, hint: [] };
   let hintSpots = null, popIdx = -1, drag = null, pending = null, showHintBtn = false, giveUpArmed = 0;
   let growFrom = -1, popDelay = 0;   // edges from this index on animate in; the new seed pops after the first half
+  let cpuTimer = 0;                  // the computer's pending turn
   const GROW_SPEED = 900;            // board units per second
   const scores = { sprouts: {}, brussels: {} };
   for (const v in SEEDS) for (let k = SEEDS[v][0]; k <= SEEDS[v][1]; k++) scores[v][k] = { games: 0, p1: 0, p2: 0 };
@@ -222,6 +228,7 @@ export function initSprouts(opts = {}) {
     moveCount = 0; player = 1; over = false; winner = 0; overText = '';
     hintSpots = null; popIdx = -1; drag = null; pending = null; showHintBtn = false; growFrom = -1;
     clearTimeout(giveUpArmed); giveUpArmed = 0;
+    clearTimeout(cpuTimer); cpuTimer = 0;
     analyze();
     setMsg(defaultMsg());
     render();
@@ -249,6 +256,7 @@ export function initSprouts(opts = {}) {
     if (drag) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (over) { setMsg('This game is over. Tap "Play again" for a new one.'); return; }
+    if (cpu && player !== 1) { setMsg('Wait for the computer to grow its vine.'); return; }
     const p = toBoard(e);
     if (!p) return;
     if (pending && dist(p, pending.resume) <= START_R) {   // pick the waiting vine up again
@@ -530,11 +538,28 @@ export function initSprouts(opts = {}) {
     player = 3 - player;
     analyze();
     if (!analysis.movable && mode === 'auto') {
-      endGame(mover, `No legal moves are left. Player ${mover} made the last move.`);
+      endGame(mover, `No legal moves are left. ${NAME[mover]} made the last move.`);
     } else {
-      setMsg(`Player ${mover} grew a vine. Player ${player}'s turn.`);
+      setMsg(`${NAME[mover]} grew a vine. ${turnText(player)}.`);
+      scheduleCpu();
     }
     render();
+  }
+
+  // The computer replies once the human's vine has finished growing.
+  function scheduleCpu() {
+    if (!cpu || over || player !== 2) return;
+    clearTimeout(cpuTimer);
+    cpuTimer = setTimeout(cpuTurn, 700 + 1000 * (popDelay || 0));
+  }
+  function cpuTurn() {
+    cpuTimer = 0;
+    if (over || player !== 2 || drag || pending) return;
+    if (!computerMove()) {
+      log.push({ n: null, p: 2, text: 'could not find a vine to grow' });
+      endGame(1, 'The computer can’t find a vine to grow. You win!');
+      render();
+    }
   }
 
   // ---- Region analysis ----
@@ -627,7 +652,6 @@ export function initSprouts(opts = {}) {
     const N = R * R;
     for (let i = 0; i < N; i++) lab[i] = img[i * 4 + 3] > 0 ? -2 : -1;
     // Flood fill. On a glued surface the neighbours wrap across the seams, mirrored on a flipped axis.
-    const g = SURFACES[surface], wx = g.gx !== 'none', wy = g.gy !== 'none', fx = g.gx === 'flip', fy = g.gy === 'flip';
     let nl = 0, sp = 0;
     const visit = (nb, l) => { if (nb >= 0 && lab[nb] === -1) { lab[nb] = l; stack[sp++] = nb; } };
     for (let i = 0; i < N; i++) {
@@ -635,11 +659,8 @@ export function initSprouts(opts = {}) {
       sp = 0;
       stack[sp++] = i; lab[i] = nl;
       while (sp > 0) {
-        const c = stack[--sp], x = c % R, y = (c - x) / R;
-        visit(x > 0 ? c - 1 : !wx ? -1 : fx ? (R - 1 - y) * R + (R - 1) : c + R - 1, nl);
-        visit(x < R - 1 ? c + 1 : !wx ? -1 : fx ? (R - 1 - y) * R : c - (R - 1), nl);
-        visit(y > 0 ? c - R : !wy ? -1 : fy ? (R - 1) * R + (R - 1 - x) : c + (R - 1) * R, nl);
-        visit(y < R - 1 ? c + R : !wy ? -1 : fy ? (R - 1 - x) : x, nl);
+        const c = stack[--sp];
+        for (let d = 0; d < 4; d++) visit(neighbour(c, d), nl);
       }
       nl++;
     }
@@ -678,8 +699,263 @@ export function initSprouts(opts = {}) {
       }
     });
     let hint = [];
-    for (const [l, v] of sum) if (v >= 2) { hint = members.get(l); break; }
-    analysis = { movable: hint.length > 0, hint, regions: nl };
+    const options = [];   // every patch of soil a vine could still be drawn in, with its seeds
+    for (const [l, v] of sum) if (v >= 2) {
+      if (!hint.length) hint = members.get(l);
+      options.push({ label: l, seeds: members.get(l).slice() });
+    }
+    analysis = { movable: hint.length > 0, hint, regions: nl, options };
+  }
+
+  // The raster neighbour of pixel c in direction d (0 left, 1 right, 2 up, 3 down), wrapping
+  // across the seams of a glued surface, mirrored on a flipped axis. -1 past a plain edge.
+  function neighbour(c, d) {
+    const g = SURFACES[surface], wx = g.gx !== 'none', wy = g.gy !== 'none', fx = g.gx === 'flip', fy = g.gy === 'flip';
+    const x = c % R, y = (c - x) / R;
+    switch (d) {
+      case 0: return x > 0 ? c - 1 : !wx ? -1 : fx ? (R - 1 - y) * R + (R - 1) : c + R - 1;
+      case 1: return x < R - 1 ? c + 1 : !wx ? -1 : fx ? (R - 1 - y) * R : c - (R - 1);
+      case 2: return y > 0 ? c - R : !wy ? -1 : fy ? (R - 1) * R + (R - 1 - x) : c + (R - 1) * R;
+      default: return y < R - 1 ? c + R : !wy ? -1 : fy ? (R - 1 - x) : x;
+    }
+  }
+
+
+  // ---- Computer opponent (random play) ----
+  // The analysis already knows every patch of soil with 2+ free shoots on its border. A move is
+  // a path for a vine through that patch: a breadth-first search over the free pixels of the
+  // raster (whose walls already include the clearance rule), straightened a little, then fed
+  // through the same stroke checks a finger goes through. If no candidate passes, the move
+  // fails and the caller decides (the computer concedes).
+  const prev = new Int32Array(R * R);
+  const wallDist = new Int32Array(R * R);   // pixels to the nearest wall, 4-connected
+  const blocked = new Uint8Array(R * R);
+  const goal = new Uint8Array(R * R);
+  const RAY_MAX = 45;            // a vine leaves a seed along a straight ray, at most this long
+  const LOOP_R = 40;             // a loop keeps this far from its own seed, so the new seed has room
+  const MAX_TRIES = 6;
+  // Paths keep this many raster pixels from walls, trying roomy first: at 44 (22 board units,
+  // SEED_GAP_V) the new seed is sure to have room, and near seeds, where the raster walls are
+  // thinner than the clearance rule (see analyze), a hugging path would be rejected anyway.
+  const MARGINS = [44, 30, 18, 10, 4];
+  const VINE_ANGLE = 0.2;        // rays this close (radians) to a vine already on the seed are skipped
+  let lastTries = [];            // what the last computerMove tried, for tests and debugging
+  let wallDistFor = -1;          // moveCount the wall distances were computed for
+
+  // Multi-source breadth-first search from every wall pixel. Cached per position.
+  function computeWallDist() {
+    if (wallDistFor === moveCount && wallDistFor >= 0) return;
+    let head = 0, tail = 0;
+    for (let c = 0; c < R * R; c++) { if (lab[c] < 0) { wallDist[c] = 0; stack[tail++] = c; } else wallDist[c] = -1; }
+    while (head < tail) {
+      const c = stack[head++], dc = wallDist[c] + 1;
+      for (let d = 0; d < 4; d++) {
+        const nb = neighbour(c, d);
+        if (nb >= 0 && wallDist[nb] === -1) { wallDist[nb] = dc; stack[tail++] = nb; }
+      }
+    }
+    wallDistFor = moveCount;
+  }
+
+  function pixelAt(x, y) {
+    const w = wrapPt({ x, y });
+    const ix = Math.min(R - 1, Math.max(0, Math.floor(w.x * S)));
+    const iy = Math.min(R - 1, Math.max(0, Math.floor(w.y * S)));
+    return iy * R + ix;
+  }
+  function pixelPt(c) { const x = c % R; return { x: (x + 0.5) / S, y: ((c - x) / R + 0.5) / S }; }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const angleDiff = (a, b) => { let d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+
+  // Directions in which vines already leave seed i. The raster can't see them inside the
+  // seed's disc, and a new vine leaving the same way would overlap them.
+  function vineDirs(i) {
+    const out = [];
+    for (const e of edges) {
+      if (e.a === i && e.pts.length > 1) out.push(Math.atan2(e.pts[1].y - e.pts[0].y, e.pts[1].x - e.pts[0].x));
+      const L = e.pts.length;
+      if (e.b === i && L > 1) out.push(Math.atan2(e.pts[L - 2].y - e.pts[L - 1].y, e.pts[L - 2].x - e.pts[L - 1].x));
+    }
+    return out;
+  }
+  // Walk out from seed s along angle a, through region `label` only. The ray ends at the first
+  // pixel at least `minOut` from the seed that keeps `margin` pixels from every wall; a wall
+  // before that kills the ray. That is where the vine's straight exit from the seed ends.
+  function rayOut(s, a, minOut, margin, label, dirs) {
+    if (dirs.some(d => angleDiff(d, a) < VINE_ANGLE)) return null;
+    const cx = Math.cos(a), cy = Math.sin(a);
+    let seen = false;
+    for (let r = DISC_R - 1; r <= RAY_MAX; r += 0.5) {
+      const c = pixelAt(s.x + r * cx, s.y + r * cy), v = lab[c];
+      if (v !== label) {
+        if (!seen && r <= DISC_R + 1) continue;   // still on the disc; past it a wall is a wall
+        return null;
+      }
+      seen = true;
+      if (r >= minOut && wallDist[c] >= margin) return { c, pt: { x: s.x + r * cx, y: s.y + r * cy }, a };
+    }
+    return null;
+  }
+  function freeRays(i, minOut, margin, label) {
+    const out_ = [], dirs = vineDirs(i);
+    for (const k of shuffle([...Array(72).keys()])) {
+      const r = rayOut(spots[i], k * Math.PI / 36, minOut, margin, label, dirs);
+      if (r) out_.push(r);
+    }
+    return out_;
+  }
+
+  // Breadth-first search through region `label` from any of `starts` to any pixel marked in
+  // `goal`, avoiding `blocked` pixels when `useBlock`. Returns the pixel path or null.
+  function bfs(starts, label, margin, useBlock) {
+    prev.fill(-1);
+    let head = 0, tail = 0;
+    for (const c of starts) if (prev[c] === -1) { prev[c] = c; stack[tail++] = c; }
+    while (head < tail) {
+      const c = stack[head++];
+      if (goal[c]) {
+        const path = [];
+        for (let k = c; ; k = prev[k]) { path.push(k); if (prev[k] === k) break; }
+        return path.reverse();
+      }
+      for (let d = 0; d < 4; d++) {
+        const nb = neighbour(c, d);
+        if (nb < 0 || lab[nb] !== label || prev[nb] !== -1 || wallDist[nb] < margin || (useBlock && blocked[nb])) continue;
+        prev[nb] = c; stack[tail++] = nb;
+      }
+    }
+    return null;
+  }
+
+  // Pixel path -> pieces of board points (a new piece after each seam crossing), thinned to
+  // every 6th pixel and, if `smooth`, rounded off with a couple of averaging passes.
+  function pathPieces(path, passes) {
+    const pieces = [[]];
+    for (let k = 0; k < path.length; k++) {
+      if (k > 0) {
+        const a = path[k - 1], b = path[k], ax = a % R, bx = b % R;
+        const adjacent = Math.abs(ax - bx) <= 1 && Math.abs((a - ax) / R - (b - bx) / R) <= 1;
+        if (!adjacent) pieces.push([]);
+      }
+      const piece = pieces[pieces.length - 1];
+      if (piece.length === 0 || k === path.length - 1 || k % 6 === 0 || !pieceContinues(path, k)) piece.push(pixelPt(path[k]));
+    }
+    for (const piece of pieces) for (let pass = 0; pass < passes; pass++) {
+      for (let i = 1; i < piece.length - 1; i++) {
+        piece[i] = { x: (piece[i - 1].x + 2 * piece[i].x + piece[i + 1].x) / 4, y: (piece[i - 1].y + 2 * piece[i].y + piece[i + 1].y) / 4 };
+      }
+    }
+    return pieces;
+  }
+  function pieceContinues(path, k) {   // is path[k+1] grid-adjacent to path[k]? (else a seam follows)
+    if (k + 1 >= path.length) return true;
+    const a = path[k], b = path[k + 1], ax = a % R, bx = b % R;
+    return Math.abs(ax - bx) <= 1 && Math.abs((a - ax) / R - (b - bx) / R) <= 1;
+  }
+
+  // Draw a vine as the drawing code would see it from a finger. `feed` adds a point and, if the
+  // stroke went off a seam, picks it up again on the other side.
+  function feed(p) {
+    addPoint(p);
+    if (!drag && pending) {
+      drag = pending; pending = null;
+      drag.breaks.push(drag.pts.length);
+      drag.pts.push({ x: drag.resume.x, y: drag.resume.y });
+      drag.cum.push(drag.cum[drag.cum.length - 1]);
+    }
+  }
+  function nearestImage(p, from) {
+    let best = p, bd = Infinity;
+    for (const q of images(p, B)) { const d = dist(q, from); if (d < bd) { bd = d; best = { x: q.x, y: q.y }; } }
+    return best;
+  }
+  function strokePieces(start, pieces, target, why) {
+    const s = spots[start];
+    drag = { id: 'cpu', start, startArm: -1, startPt: { x: s.x, y: s.y }, pts: [{ x: s.x, y: s.y }], breaks: [], cum: [0],
+             armed: false, invalid: null, sm: null };
+    const before = moveCount;
+    outer: for (let k = 0; k < pieces.length; k++) {
+      if (k > 0) {   // cross the seam: step just outside toward the next piece, then pick up
+        feed(nearestImage(pieces[k][0], drag.pts[drag.pts.length - 1]));
+        if (!drag || drag.invalid) break;
+      }
+      for (const p of pieces[k]) {
+        feed(p);
+        if (!drag || drag.invalid) break outer;
+      }
+    }
+    if (drag && !drag.invalid) {   // home in on the target seed, across a seam if need be
+      feed(nearestImage({ x: target.x, y: target.y }, drag.pts[drag.pts.length - 1]));
+      if (drag && !drag.invalid) feed({ x: target.x, y: target.y });
+    }
+    const ok = moveCount > before;
+    if (!ok) {
+      why.push(drag ? drag.invalid || 'did not reach the seed' : pending ? 'left at a seam' : 'no move');
+      drag = null; pending = null; renderStroke(); renderSpots();
+    }
+    return ok;
+  }
+
+  function tryCandidate(a, b, label, margin, why) {
+    const A = spots[a], T = spots[b], loop = a === b;
+    const raysA = freeRays(a, loop ? LOOP_R + 4 : RING_R, margin, label);
+    if (!raysA.length) { why.push('no exit ray'); return false; }
+    goal.fill(0);
+    let starts, goalRays;
+    if (loop) {
+      // Leave along one ray, come back along one at least 120 degrees away (90 if need be), and
+      // keep LOOP_R from the seed in between so the loop is big enough to hold the new seed.
+      const first = raysA[0];
+      goalRays = raysA.filter(r => angleDiff(r.a, first.a) >= 2 * Math.PI / 3);
+      if (!goalRays.length) goalRays = raysA.filter(r => angleDiff(r.a, first.a) >= Math.PI / 2);
+      if (!goalRays.length) { why.push('no return ray'); return false; }
+      blocked.fill(0);
+      for (const q of images(A, LOOP_R)) {
+        const x0 = Math.max(0, Math.floor((q.x - LOOP_R) * S)), x1 = Math.min(R - 1, Math.ceil((q.x + LOOP_R) * S));
+        const y0 = Math.max(0, Math.floor((q.y - LOOP_R) * S)), y1 = Math.min(R - 1, Math.ceil((q.y + LOOP_R) * S));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          if (Math.hypot((x + 0.5) / S - q.x, (y + 0.5) / S - q.y) < LOOP_R) blocked[y * R + x] = 1;
+        }
+      }
+      starts = [first.c];
+    } else {
+      goalRays = freeRays(b, RING_R, margin, label);
+      if (!goalRays.length) { why.push('no entry ray'); return false; }
+      starts = raysA.map(r => r.c);
+    }
+    for (const g of goalRays) goal[g.c] = 1;
+    const path = bfs(starts, label, margin, loop);
+    if (!path) { why.push('no path'); return false; }
+    // Rounder vines where there is room; the raw path as a last resort.
+    for (const passes of [margin >= 18 ? 4 : 2, 0]) {
+      if (strokePieces(a, pathPieces(path, passes), T, why)) return true;
+    }
+    return false;
+  }
+
+  // Make a random legal move for whoever's turn it is. Returns false if none could be drawn.
+  function computerMove() {
+    if (over || drag || pending) return false;
+    const cands = [];
+    for (const { label, seeds } of analysis.options) {
+      const live = seeds.filter(i => lives(spots[i]) > 0 && !spots[i].arms);   // Brussels: not yet
+      for (let x = 0; x < live.length; x++) {
+        if (lives(spots[live[x]]) >= 2) cands.push([live[x], live[x], label]);
+        for (let y = x + 1; y < live.length; y++) cands.push([live[x], live[y], label]);
+      }
+    }
+    shuffle(cands);
+    computeWallDist();
+    lastTries = [];
+    for (const margin of MARGINS) {
+      for (const [a, b, label] of cands.slice(0, MAX_TRIES)) {
+        const why = [];
+        const ok = tryCandidate(a, b, label, margin, why);
+        lastTries.push({ a, b, margin, ok, why });
+        if (ok) return true;
+      }
+    }
+    return false;
   }
 
   // ---- End of game ----
@@ -692,7 +968,7 @@ export function initSprouts(opts = {}) {
   }
 
   function stuck() {
-    if (over || drag) return;
+    if (over || drag || (cpu && player !== 1)) return;
     if (analysis.movable) {
       log.push({ n: null, p: player, text: 'said "I\'m stuck", but a move was left' });
       showHintBtn = true;
@@ -700,14 +976,14 @@ export function initSprouts(opts = {}) {
     } else {
       const w = 3 - player;
       log.push({ n: null, p: player, text: 'said "I\'m stuck" and was right' });
-      endGame(w, `Player ${player} has no legal move. Player ${w} made the last move.`);
+      endGame(w, `${NAME[player]} ${cpu ? 'have' : 'has'} no legal move. ${NAME[w]} made the last move.`);
     }
     render();
   }
 
   // Giving up takes two taps a few seconds apart, so a stray tap can't end the game.
   function giveUp() {
-    if (over || drag || moveCount === 0) return;
+    if (over || drag || moveCount === 0 || (cpu && player !== 1)) return;
     if (!giveUpArmed) {
       giveUpArmed = setTimeout(() => { giveUpArmed = 0; renderControls(); }, 4000);
       renderControls();
@@ -716,7 +992,7 @@ export function initSprouts(opts = {}) {
     clearTimeout(giveUpArmed); giveUpArmed = 0;
     const w = 3 - player;
     log.push({ n: null, p: player, text: 'gave up' });
-    endGame(w, `Player ${player} gave up. Player ${w} wins.`);
+    endGame(w, `${NAME[player]} gave up. ${winText(w)}`);
     render();
   }
 
@@ -816,7 +1092,7 @@ export function initSprouts(opts = {}) {
     $('turnRing').style.stroke = PCOL[over ? winner : player];
     if (over) svg.setAttribute('data-over', winner); else svg.removeAttribute('data-over');
     if (over) {
-      $('turn').innerHTML = `<span class="chip" style="background:${PCOL[winner]}"></span>Player ${winner} wins!`;
+      $('turn').innerHTML = `<span class="chip" style="background:${PCOL[winner]}"></span>${winText(winner)}`;
       $('count').textContent = `${moveCount} moves`;
       const win = $('win');
       win.hidden = false;
@@ -828,7 +1104,7 @@ export function initSprouts(opts = {}) {
         <p>The game lasted ${moveCount} moves. With ${n} seeds it can never go past ${max}. Can you see why?
         Play again with ${n} seeds. Does the same player keep winning?</p>`;
     } else {
-      $('turn').innerHTML = `<span class="chip" style="background:${PCOL[player]}"></span>Player ${player}'s turn`;
+      $('turn').innerHTML = `<span class="chip" style="background:${PCOL[player]}"></span>${turnText(player)}`;
       $('count').textContent = `Move ${moveCount + 1}`;
       $('win').hidden = true;
     }
@@ -874,9 +1150,10 @@ export function initSprouts(opts = {}) {
 
   function renderLog() {
     $('log').innerHTML = log.map(item =>
-      `<li${item.n ? ` value="${item.n}"` : ' style="list-style:none"'}><strong style="color:${PCOL[item.p]}">Player ${item.p}</strong> ${item.text}</li>`
+      `<li${item.n ? ` value="${item.n}"` : ' style="list-style:none"'}><strong style="color:${PCOL[item.p]}">${NAME[item.p]}</strong> ${item.text}</li>`
     ).join('');
     $('logEmpty').hidden = log.length > 0;
+    $('logEmpty').textContent = cpu ? 'No moves yet. You go first.' : 'No moves yet. Player 1 goes first.';
     const el = $('log');
     el.scrollTop = el.scrollHeight;
   }
@@ -932,7 +1209,7 @@ export function initSprouts(opts = {}) {
     mode = b.dataset.mode;
     showHintBtn = false;
     if (mode === 'auto' && !over && !analysis.movable) {
-      endGame(3 - player, `No legal moves are left. Player ${3 - player} made the last move.`);
+      endGame(3 - player, `No legal moves are left. ${NAME[3 - player]} made the last move.`);
     }
     render();
   }));
@@ -957,6 +1234,8 @@ export function initSprouts(opts = {}) {
   window.__sprouts = {
     state: () => ({ spots, edges, moveCount, player, over, winner, analysis, mode, surface, variant, n,
                     pending: pending && { resume: pending.resume, points: pending.pts.length } }),
+    cpu: computerMove,
+    cpuTries: () => lastTries,
     load: st => {
       if (st.surface) surface = st.surface;
       if (st.variant) variant = st.variant;
@@ -987,5 +1266,5 @@ export function initSprouts(opts = {}) {
   buildSeedPills();
   newGame();
 
-  return { setup, newGame, state: window.__sprouts.state, load: window.__sprouts.load };
+  return { setup, newGame, computerMove, state: window.__sprouts.state, load: window.__sprouts.load };
 }

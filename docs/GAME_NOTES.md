@@ -4,7 +4,11 @@ A mobile-friendly, browser-based version of the pencil-and-paper graph theory ga
 
 Owner: Darren (GitHub: dschell3). Hosted as a **GitHub Page** at https://dschell3.github.io/sprouts/, deployed by `.github/workflows/static.yml` on every push to `main` (Pages source: GitHub Actions).
 
-## Repo layout
+> **In this repo (the Reddit port)** the one-file game was split, with the logic unchanged:
+> `src/client/sprouts.js` (the JS, now `export function initSprouts(opts)`), `public/game.html`
+> (the markup, same element ids) and `public/sprouts.css`. The rest of these notes still apply.
+
+## Repo layout (original repo)
 
 ```
 index.html              # the whole game: HTML + CSS + JS in one file, no dependencies
@@ -12,7 +16,7 @@ tests/test_sprouts.py   # Playwright gameplay tests (simulated mouse strokes)
 CLAUDE.md
 ```
 
-Keep the game as **one self-contained `index.html`**: no build step, no frameworks, no external requests. GitHub Pages serves it as is.
+The original is kept as **one self-contained `index.html`**: no build step, no frameworks, no external requests. GitHub Pages serves it as is.
 
 ## Rules implemented (Sprouts, normal play)
 

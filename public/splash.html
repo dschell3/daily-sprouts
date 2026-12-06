@@ -4,27 +4,80 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Daily Sprouts</title>
+    <link rel="stylesheet" href="sprouts.css">
     <link rel="modulepreload" href="splash.js">
     <style>
     body {
-      margin: 0;
-      width: 100dvw;
-      height: 100dvh;
-      overflow: hidden;
+      min-height: 100dvh;
       display: grid;
       place-items: center;
     }
-    main {
+    .splash {
+      text-align: center;
+      padding: 16px;
       display: grid;
-      gap: 1rem;
+      gap: 10px;
       justify-items: center;
+      max-width: 420px;
+    }
+    .splash h1 {
+      font-size: 1.7rem;
+    }
+    .splash .sub {
+      margin: 0;
+    }
+    .splash .btn {
+      min-width: 180px;
+      font-size: 1.05rem;
+    }
+    .seeds {
+      display: flex;
+      gap: 14px;
+    }
+    .seeds i {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle at 38% 32%,
+        var(--seed-hi),
+        var(--seed)
+      );
+      border: 2px solid var(--ring);
+      display: block;
     }
     </style>
   </head>
   <body>
-    <main>
-      <h1>Daily Sprouts</h1>
-      <button id="start-btn" type="button">Play</button>
+    <main class="splash">
+      <h1>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path
+            d="M16 30 V15"
+            stroke="var(--p1)"
+            stroke-width="3"
+            stroke-linecap="round"
+            fill="none"
+          />
+          <path
+            d="M16 17 C 9 17 5 12 5 6 C 12 6 16 10 16 17 Z"
+            fill="var(--p1)"
+          />
+          <path
+            d="M16 14 C 22 14 27 10 27 4 C 20 4 16 8 16 14 Z"
+            fill="var(--pip)"
+            stroke="var(--p1)"
+            stroke-width="1.5"
+          />
+        </svg>
+        <span>Daily Sprouts</span>
+      </h1>
+      <div class="seeds" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p class="sub">
+        A pencil-and-paper game for two. Grow vines between seeds. The last
+        player who can move wins.
+      </p>
+      <button class="btn solid" id="start-btn" type="button">Play</button>
     </main>
     <script src="splash.js" type="module"></script>
   </body>

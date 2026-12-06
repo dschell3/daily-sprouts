@@ -1,122 +1,145 @@
-# Sprouts
+# Daily Sprouts
 
-A browser version of the pencil-and-paper graph theory game **Sprouts**
-(Conway and Paterson, 1967), built for math classes. Two players share one
-screen and draw vines between seeds with a finger or a mouse. The last
-player who can move wins.
+A daily game for Reddit, built with Devvit Web for Reddit's Game of the Day
+Hackathon. It is a port of my browser game
+[Sprouts](https://github.com/dschell3/sprouts), the pencil-and-paper graph
+theory game by John Conway and Michael Paterson (1967), which a CSUS math
+class plays on a web page. On Reddit it becomes one shared board a day,
+played solo against the computer, with the subreddit's results shown after
+every game.
 
-Play it at https://dschell3.github.io/sprouts/. Brussels Sprouts is at
-https://dschell3.github.io/sprouts/#brussels.
+- App: https://developers.reddit.com/apps/daily-sprouts (private, playtest only)
+- Test subreddit: https://www.reddit.com/r/daily_sprouts_dev/
+- What changed for the hackathon: [CHANGES_FOR_HACKATHON.md](CHANGES_FOR_HACKATHON.md)
 
-The whole game is one file, `index.html`. No build step, no dependencies,
-no network calls. It works on phones and desktops, in light and dark mode.
+## What the game is
 
-## The games
+Every day at midnight UTC a new board arrives: **Daily Sprouts #N**. The date
+picks the surface (square, torus or Klein bottle) and the number of seeds
+(3 to 6), so everyone on Reddit gets the same garden. The post shows the day
+number, the board, a countdown to the next one, and how the subreddit is
+doing today: "12 Redditors have played today. 7 beat the computer."
 
-### Sprouts
+You play against a computer opponent that draws random legal vines. It is
+not clever, but it plays by the rules on every surface, seams included.
+Only your first finished game of the day counts, so a retry can't pad the
+numbers. You can play again as often as you like.
 
-- The garden starts with 2 to 8 seeds. Player 1 goes first.
-- A move draws a vine from one seed to another, or loops a vine from a seed
-  back to itself. A new seed sprouts in the middle of the vine.
-- Vines can't cross each other or themselves, and can't pass through a seed.
-- A seed can hold at most 3 vines. A loop counts as 2.
-- If you can't grow a vine on your turn, you lose.
+## How to play
 
-A game with *n* seeds lasts at most 3*n* − 1 moves. On the flat square it
-also lasts at least 2*n* moves, and with perfect play Player 1 appears to
-win exactly when *n* leaves a remainder of 3, 4 or 5 when divided by 6. The
-game shows these facts under "For the curious".
+1. Tap **Play** on the post. The game opens full screen.
+2. The garden starts with a few seeds. You go first. The computer plays
+   after you.
+3. On your turn, drag a vine from one seed to another seed with a finger or
+   a mouse. Or loop it back to the same seed. The vine finishes by itself
+   when it reaches a seed.
+4. A new seed sprouts in the middle of your vine.
+5. Vines can't cross each other or themselves. They can't pass through a
+   seed. A vine that is too close to another is rejected and you try again.
+6. A seed can hold at most 3 vines. A loop counts as 2. The green pips in a
+   seed show how many it has left. Full seeds turn grey.
+7. If you can't grow a vine on your turn, you lose. The last player to move
+   wins. The game spots the end for you (Auto). In **Challenge** mode it
+   stays quiet until you tap "I'm stuck", then checks your claim and offers
+   a hint if you were wrong.
 
-### Brussels Sprouts
+### Torus and Klein bottle days
 
-- The garden starts with 1 to 6 crosses. Each cross has 4 free arms.
-- A move draws a vine from a free arm to another free arm, which can be an
-  arm of the same cross. A new cross grows across the middle of the vine,
-  with one free arm on each side.
-- Vines can't cross each other, themselves, or the arms of a cross. Each
-  arm takes one vine.
-- If you can't join two arms on your turn, you lose.
+On these gardens the bed wraps around. A vine that leaves one edge comes
+back in on the opposite edge. Arrows on the frame show which edges are
+joined. On the Klein bottle the top and bottom are joined with a flip:
+leave the top at the left and you come back in at the bottom on the right.
 
-On the flat square every Brussels Sprouts game lasts exactly 5*n* − 2 moves,
-so the winner is decided before anyone draws. The game doesn't say so. It
-asks the players to find out.
+Drag your vine to the edge. It stops there and waits, drawn dashed. A
+pulsing ring shows where it comes back in. Touch the ring to keep drawing
+from there. Starting a new vine from a seed drops the waiting one.
 
-### Surfaces
+A loop around the torus fences nothing off. Both sides of it are the same
+patch of soil. That changes who wins.
 
-Both games can be played on three surfaces:
+### After the game
 
-- **Square.** The plain garden bed.
-- **Torus.** Opposite edges are glued to each other. A vine that goes off
-  the right edge comes back in on the left, at the same height.
-- **Klein bottle.** Left and right are glued straight across. Top and
-  bottom are glued with a flip, so a vine leaving the top at *x* comes back
-  in at the bottom at 500 − *x*.
+The win box names the winner and how long the game took. With *n* seeds a
+game can never go past 3*n* − 1 moves; the box asks why. Under it, the
+shared stats say how many Redditors finished today's board and how many beat
+the computer. Tap **Play again** for another go at the same board (it won't
+change your recorded result), or come back tomorrow for a new one.
 
-Arrows on the frame show which edges are glued and which way. When a vine
-reaches a glued edge it stops and waits. A pulsing ring marks where it comes
-back in. Touch the ring to keep drawing. On the torus and Klein bottle a
-loop around the surface fences nothing off, which changes the strategy.
+The side cards hold the rules, notes on the surfaces, a move log, settings
+(Auto or Challenge, helpers on or off) and, for the curious, some of the
+math behind the game.
 
-### Playing
+## How it is built
 
-- **Auto** ends the game and names the winner when no moves are left.
-  **Challenge** stays quiet. When you think there is no move, tap
-  "I'm stuck" and the game checks. A wrong claim offers a hint.
-- **Helpers** show how many vines a seed can still take (green dots) or
-  which arms are free (green tips). Full seeds turn grey. They can be
-  turned off.
-- A small **Give up** link hands the win to the other player. It needs two
-  taps.
-- A move log and a scoreboard per game and seed count live in the side
-  cards. Nothing is saved between visits.
+The app uses Reddit's Devvit Web platform: an interactive post whose client
+is a plain web page and whose server is a small Node http server.
 
-## How it works
+- `public/splash.html` is the in-feed view: title, today's seed count, the
+  subreddit's numbers and a Play button that opens the expanded view.
+- `public/game.html` plus `src/client/sprouts.js` and `public/sprouts.css`
+  are the game. The JS is the original game logic, unchanged except for a
+  small API and the computer opponent. `src/client/game.ts` wires the daily
+  board, the countdown and the stats into it.
+- `src/shared/daily.ts` is the pure function from a UTC date to the day's
+  board. `src/shared/statsText.ts` turns the numbers into sentences.
+- `src/server/server.ts` serves `api/daily` (today's board and the server
+  clock), `api/stats` and `api/result`. `src/server/stats.ts` keeps the
+  per-day numbers in Redis behind a small store interface, so the routes
+  are unit-tested with an in-memory fake.
+- The computer opponent lives in `src/client/sprouts.js`. It picks a random
+  open face from the game's own region analysis, finds a path through the
+  free space with a breadth-first search on the analysis raster, and feeds
+  that path through the same stroke pipeline a finger uses. So it can't
+  make an illegal move. If it can't find room late in a cramped game it
+  concedes and you win.
 
-All coordinates are board units: the bed is a 500-unit square drawn in an
-SVG. Vines are polylines of recorded stroke points. Each move is stored as
-two edges split at the new seed.
+Game internals (coordinates, the drawing pipeline, the raster analysis that
+detects the end of a game) are described in [docs/GAME_NOTES.md](docs/GAME_NOTES.md).
 
-**Drawing.** A stroke must start on a seed (or a free arm tip). It finishes
-itself when it comes within 20 units of a seed it may end on. A stroke is
-rejected if it leaves the bed, crosses a vine or itself, comes closer than
-7 units to another vine (the gap relaxes near seeds, where vines converge
-anyway), ends on a full seed, or leaves no room for the new seed.
+`game.html?free` is free play: pick any surface and seed count and play
+pass-and-play, as in the original. Add `&cpu` to play the computer there.
+Brussels Sprouts, the original's second game, is in the code but not on the
+daily rotation yet, because the computer can't play crosses.
 
-**Surfaces.** Vines always live in square coordinates and are cut at the
-seams into pieces. Every distance check takes the minimum over a point's
-images in the neighbouring copies of the square, flipped where the surface
-says so. On the square these reduce to plain checks.
+## Development
 
-**End detection.** After every move the game draws all vines onto a hidden
-grid as walls as wide as the clearance rule demands, so two vines too close
-for a third to pass between them merge into one wall. Seeds become discs
-of the capture radius. A flood fill labels the free space into regions,
-wrapping across the seams on glued surfaces. A move exists if some region
-has two free shoots on its border. A face that is topologically open but
-too cramped to draw in counts as closed.
+Needs Node 24. Playtesting needs a Reddit account logged in to the Devvit
+CLI, so that part runs on a laptop; see [docs/LAPTOP_SETUP.md](docs/LAPTOP_SETUP.md).
 
-## Tests
-
-Playwright drives real mouse strokes through the board.
-
+```bash
+npm install
 ```
+
+```bash
+npm test
+```
+
+`npm test` runs the type check, Biome lint, the Node unit tests (daily
+board, stats store and routes, stats text) and the esbuild build.
+
+```bash
+npm run playtest
+```
+
+uploads a development version and installs it on the test subreddit.
+
+The gameplay tests drive real mouse strokes through the board with
+Playwright. They need a build first:
+
+```bash
+npm run build
 pip install playwright
 python -m playwright install chromium
-python tests/test_sprouts.py
+python3 tests/test_sprouts.py
 ```
 
-The suite plays scripted games on every surface and in both variants,
-checks the rejections, the seam pick-up, end detection in hand-built
-positions, and the UI switches. It saves `tests/mobile.png` and
-`tests/desktop_over.png` for a visual check.
-
-## Roadmap
-
-- A computer opponent for small games, with undo when playing it.
-- Cylinder, Möbius strip and projective plane, which are one row each in
-  the surface table.
+They play scripted games on every surface, check the rejections, the seam
+pick-up, end detection in hand-built positions, the computer in self-play
+and solo mode, and the daily board with a stubbed stats server. Screenshots
+land in `tests/`.
 
 ## Credits
 
-Sprouts was invented by John Conway and Michael Paterson in 1967. Brussels
-Sprouts is Conway's variant.
+Sprouts was invented by John Conway and Michael Paterson in 1967. Everything
+in this repository is my own work, made for the hackathon with coding
+assistance. No third-party assets.

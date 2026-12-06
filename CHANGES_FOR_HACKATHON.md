@@ -94,3 +94,12 @@ The original game is https://github.com/dschell3/sprouts, a single
   ends with "Play again and try a different path." The session scoreboard
   (Player 1 vs Player 2 per seed count) is hidden on the daily board; the
   shared stats replace it.
+
+## Dec 6, 2026 (late)
+
+- **Streaks.** Days in a row with a finished daily game, win or lose, kept
+  per Redditor in Redis with the best run. The win box says "You have
+  played 3 days in a row. Your best is 5." and the splash reminds you to
+  play today to keep a run alive. Only the first game of a day moves the
+  streak, and a late result for yesterday's board never moves it backwards.
+  Unit-tested (consecutive days, a gap, best kept, anonymous users).

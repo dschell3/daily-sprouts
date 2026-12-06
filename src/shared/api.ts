@@ -17,6 +17,9 @@ export type Result = {winner: 1 | 2; moves: number}
 /** Body of POST api/result. */
 export type ResultReq = Result & {day: number}
 
+/** Days in a row with a finished game, and the best run so far. */
+export type Streak = {days: number; best: number}
+
 /** A day's shared stats. Each Redditor's first finished game of the day counts once. */
 export type StatsRsp = {
   day: number
@@ -26,6 +29,11 @@ export type StatsRsp = {
   wins: number
   /** This Redditor's first result of the day, if any. */
   you: Result | null
+  /**
+   * This Redditor's streak. `days` counts today if they have played, or the run that is
+   * still alive from yesterday if not; 0 when the run is broken. Null when not logged in.
+   */
+  streak: Streak | null
 }
 
 export type Endpoint = (typeof Endpoint)[keyof typeof Endpoint]

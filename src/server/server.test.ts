@@ -95,6 +95,7 @@ test('POST api/result then GET api/stats', async () => {
     players: 1,
     wins: 1,
     you: {winner: 1, moves: 7},
+    streak: {days: 1, best: 1},
   })
   // The same Redditor again: nothing changes.
   rsp = await post({day, winner: 2, moves: 8})
@@ -103,6 +104,7 @@ test('POST api/result then GET api/stats', async () => {
     players: 1,
     wins: 1,
     you: {winner: 1, moves: 7},
+    streak: {days: 1, best: 1},
   })
   rsp = await fetch(`${serverURL}/${Endpoint.GetStats}?day=${day}`)
   assert.equal(rsp.status, 200)
@@ -111,6 +113,7 @@ test('POST api/result then GET api/stats', async () => {
     players: 1,
     wins: 1,
     you: {winner: 1, moves: 7},
+    streak: {days: 1, best: 1},
   })
   rsp = await fetch(`${serverURL}/${Endpoint.GetStats}`)
   assert.equal(((await rsp.json()) as StatsRsp).day, day)

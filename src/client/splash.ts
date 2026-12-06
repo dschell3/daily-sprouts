@@ -1,6 +1,6 @@
 import {requestExpandedMode} from '@devvit/web/client'
 import {describeBoard} from '../shared/daily.ts'
-import {playersText} from '../shared/statsText.ts'
+import {playersText, streakText} from '../shared/statsText.ts'
 import {fetchDaily, fetchStats} from './fetch.ts'
 
 const startBtn = document.getElementById('start-btn') as HTMLButtonElement
@@ -21,7 +21,9 @@ async function showToday(): Promise<void> {
   const stats = await fetchStats(board.day)
   const line = document.getElementById('stats')
   if (stats && line) {
-    line.textContent = playersText(stats)
+    line.textContent = [playersText(stats), streakText(stats)]
+      .filter(Boolean)
+      .join(' ')
     line.hidden = false
   }
 }

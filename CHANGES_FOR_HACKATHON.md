@@ -1,0 +1,18 @@
+# What changed for the hackathon
+
+Running list of what was added or changed during the submission period
+(Nov 11 to Dec 8, 2026). The Devpost description must explain how an existing
+project was "significantly updated"; this file is the source for that text.
+
+The original game is https://github.com/dschell3/sprouts, a single
+`index.html` played in a browser. It stays as it was.
+
+## Dec 5, 2026
+
+- Started the Reddit port in this repo (`dschell3/daily-sprouts`).
+- Added the Devvit Web project skeleton from Reddit's Bare template: a
+  TypeScript client (`src/client`), a Node server (`src/server`), shared
+  types (`src/shared`), `devvit.json`, esbuild build, Biome lint, Node test
+  runner.
+- Removed the GitHub Pages deploy workflow. The game will run inside a
+  Reddit post, not on a web page.

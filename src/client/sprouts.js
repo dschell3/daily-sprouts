@@ -234,7 +234,10 @@ export function initSprouts(opts = {}) {
     render();
   }
 
-  function defaultMsg() { return brussels() ? 'Drag from a free arm to grow a vine.' : 'Drag from a seed to grow a vine.'; }
+  function defaultMsg() {
+    if (brussels()) return 'Drag from a free arm to grow a vine.';
+    return cpu ? 'Drag from a seed to another seed to grow a vine. Then the computer plays.' : 'Drag from a seed to grow a vine.';
+  }
 
   let msgBad = false;
   function setMsg(text, bad) {
@@ -1102,7 +1105,7 @@ export function initSprouts(opts = {}) {
         <p>The game lasted ${moveCount} moves. Play again with ${n} ${n === 1 ? 'cross' : 'crosses'}. Does the length change? Does the winner?</p>`
         : `${overText}
         <p>The game lasted ${moveCount} moves. With ${n} seeds it can never go past ${max}. Can you see why?
-        Play again with ${n} seeds. Does the same player keep winning?</p>`;
+        ${cpu ? 'Play again and try a different path.' : `Play again with ${n} seeds. Does the same player keep winning?`}</p>`;
     } else {
       $('turn').innerHTML = `<span class="chip" style="background:${PCOL[player]}"></span>${turnText(player)}`;
       $('count').textContent = `Move ${moveCount + 1}`;

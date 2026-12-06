@@ -79,3 +79,18 @@ The original game is https://github.com/dschell3/sprouts, a single
 - `devvit.json` now asks for the Redis permission, and the subreddit menu
   item reads "[Daily Sprouts] New post" (it still had the template's
   placeholder).
+
+## Dec 6, 2026 (night)
+
+- **How to play, rewritten for solo play.** The rules now say "You go first.
+  The computer plays after you", mention the green pips, and end with the
+  daily loop ("a new board every day, the same for everyone on Reddit").
+  On the daily board the rules card comes first in the sidebar and starts
+  open, so a first-time player sees them without hunting. A new "Torus and
+  Klein bottle" section explains the wrapped gardens and the seam pick-up;
+  it appears, open, only on days with a wrapped surface.
+- Solo wording elsewhere: the hint under the board reads "Drag from a seed
+  to another seed to grow a vine. Then the computer plays." and the win box
+  ends with "Play again and try a different path." The session scoreboard
+  (Player 1 vs Player 2 per seed count) is hidden on the daily board; the
+  shared stats replace it.

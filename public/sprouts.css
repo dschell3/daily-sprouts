@@ -202,3 +202,6 @@
 
   /* The daily board fixes game, seeds and surface, so those settings rows are hidden */
   body[data-daily] .free-only { display: none; }
+  body:not([data-daily]) .daily-only { display: none; }
+  /* On the daily board the rules come first; the session scoreboard is replaced by the shared stats. */
+  body[data-daily] .how-card { order: -1; }

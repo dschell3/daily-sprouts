@@ -48,6 +48,12 @@ async function daily(): Promise<void> {
   game.setup({variant: board.variant, surface: board.surface, n: board.n})
 
   $('title').textContent = `Daily Sprouts #${board.day}`
+  // Judges and first-timers should see the rules without hunting: open them, and on a
+  // wrapped surface open the seam notes too.
+  ;($('howSprouts') as HTMLDetailsElement).open = true
+  const howSurface = $('howSurface') as HTMLDetailsElement
+  howSurface.hidden = board.surface === 'square'
+  howSurface.open = !howSurface.hidden
   $('sub').textContent = describeBoard(board)
   // Count down from the server's clock, so a wrong device clock doesn't matter.
   const skew = Date.parse(board.now) - Date.now()

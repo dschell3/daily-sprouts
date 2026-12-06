@@ -180,7 +180,7 @@
             </details>
           </section>
 
-          <section class="card">
+          <section class="card free-only">
             <details class="fold">
               <summary><h2>Scoreboard</h2></summary>
               <table>
@@ -197,12 +197,16 @@
             </details>
           </section>
 
-          <section class="card">
+          <section class="card how-card">
             <details id="howSprouts">
               <summary>How to play</summary>
               <ol>
                 <li>
-                  The garden starts with a few seeds. Player 1 goes first.
+                  The garden starts with a few seeds.
+                  <span class="daily-only">
+                    You go first. The computer plays after you.
+                  </span>
+                  <span class="free-only">Player 1 goes first.</span>
                 </li>
                 <li>
                   On your turn, drag a vine from one seed to another seed. Or
@@ -213,12 +217,40 @@
                   Vines can't cross each other or themselves. They can't pass
                   through a seed.
                 </li>
-                <li>A seed can hold at most 3 vines. A loop counts as 2.</li>
+                <li>
+                  A seed can hold at most 3 vines. A loop counts as 2. The green
+                  pips in a seed show how many it has left.
+                </li>
                 <li>
                   If you can't grow a vine on your turn, you lose. The last
                   player to move wins.
                 </li>
+                <li class="daily-only">
+                  There is a new board every day, the same for everyone on
+                  Reddit. Your first finished game of the day counts.
+                </li>
               </ol>
+            </details>
+            <details id="howSurface">
+              <summary>Torus and Klein bottle</summary>
+              <ul>
+                <li>
+                  On these gardens the bed wraps around. A vine that leaves one
+                  edge comes back in on the opposite edge. The arrows on the
+                  frame show which edges are joined.
+                </li>
+                <li>
+                  On the Klein bottle the top and bottom are joined with a flip:
+                  leave the top at the left and you come back in at the bottom
+                  on the right.
+                </li>
+                <li>
+                  Drag your vine to the edge. It stops there and waits, drawn
+                  dashed. A pulsing ring shows where it comes back in. Touch the
+                  ring to keep drawing from there.
+                </li>
+                <li>Starting a new vine from a seed drops the waiting one.</li>
+              </ul>
             </details>
             <details id="howBrussels" hidden>
               <summary>How to play</summary>

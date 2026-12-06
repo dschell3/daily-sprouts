@@ -125,3 +125,19 @@ The original game is https://github.com/dschell3/sprouts, a single
   left alone: it stays playable, its result still counts for the day it
   belongs to, and a "skip to today's board" button moves on. Simulated in
   the Playwright suite with a fake clock, both cases.
+
+## Dec 7, 2026 (free play)
+
+- **Keep playing.** After a finished daily game the button reads "Keep
+  playing" and opens free play inside the post: any surface, any seed
+  count, Sprouts or Brussels Sprouts, against the computer or a friend on
+  the same screen (the original pass-and-play). A small link replays today's
+  board; another leads back to Daily Sprouts #N. Free play only follows a
+  finished daily game, so nobody is led off the daily board before playing
+  it.
+- New **Opponent** setting (Computer / A friend). The computer pill is
+  disabled for Brussels Sprouts, which it can't play yet; the choice is
+  remembered across games.
+- Test harness: the stroke helper scrolls the board into view first (a
+  taller settings card had scrolled the top edge off screen), and the daily
+  game loops cope with the computer conceding a cramped random game.

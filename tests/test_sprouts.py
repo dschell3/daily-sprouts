@@ -39,6 +39,8 @@ class G:
         return tuple(self.p.evaluate("([x, y]) => { const q = new DOMPoint(x, y).matrixTransform(document.getElementById('svg').getScreenCTM()); return [q.x, q.y]; }", [x, y]))
     def stroke(self, pts):
         pts = interp(pts)
+        # a click on a pill low in the side column can scroll the board's top edge off screen
+        self.p.evaluate("document.getElementById('svg').scrollIntoView({block: 'nearest'})")
         self.p.mouse.move(*self.to_client(*pts[0]))
         self.p.mouse.down()
         for x, y in pts[1:]:
@@ -62,6 +64,32 @@ def edge(a, b, pts):
     return {"a": a, "b": b, "pts": [{"x": x, "y": y} for x, y in pts]}
 
 fails = []
+
+def play_out(page, clock=False, limit=24):
+    """Play a daily game to the end with the move generator on the human's turns. The computer
+    plays random vines, so it can concede in a cramped face; then the human gives up so the
+    game still ends. With clock=True the page uses a fake clock and timers are run by hand."""
+    def settle():
+        if clock:
+            page.clock.run_for(3000)
+        else:
+            page.wait_for_function("window.__sprouts.state().player === 1 || window.__sprouts.state().over", timeout=8000)
+    for _ in range(limit):
+        st = page.evaluate("window.__sprouts.state()")
+        if st["over"]:
+            break
+        if st["player"] != 1:
+            settle()
+            continue
+        if not page.evaluate("window.__sprouts.cpu()"):
+            page.click("#btnGiveUp")
+            page.click("#btnGiveUp")
+            break
+        settle()
+    if clock:
+        page.clock.run_for(500)
+    else:
+        page.wait_for_timeout(300)
 def check(cond, label):
     print(("PASS " if cond else "FAIL ") + label)
     if not cond:
@@ -440,11 +468,7 @@ with sync_playwright() as pw:
     # stats box stays hidden and nothing breaks.
     derrs = []
     d.on("pageerror", lambda e: derrs.append(str(e)))
-    for _ in range(3 * st["n"] + 2):
-        if d.evaluate("window.__sprouts.state().over") or not d.evaluate("window.__sprouts.cpu()"):
-            break
-        d.wait_for_function("window.__sprouts.state().player === 1 || window.__sprouts.state().over", timeout=8000)
-    d.wait_for_timeout(300)
+    play_out(d)
     check(d.evaluate("document.getElementById('stats').hidden"), "stats box hidden when the server is away")
     check(not derrs, "no page errors on the daily board " + str(derrs))
 
@@ -466,10 +490,7 @@ with sync_playwright() as pw:
     e.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #3'")
     how = e.evaluate("[document.getElementById('howSurface').hidden, document.getElementById('howSurface').open]")
     check(how == [False, True], f"torus day: surface notes shown and open: {how}")
-    for _ in range(12):
-        if e.evaluate("window.__sprouts.state().over") or not e.evaluate("window.__sprouts.cpu()"):
-            break
-        e.wait_for_function("window.__sprouts.state().player === 1 || window.__sprouts.state().over", timeout=8000)
+    play_out(e)
     e.wait_for_function("!document.getElementById('stats').hidden", timeout=5000)
     text = e.evaluate("document.getElementById('stats').textContent")
     posted = [c for c in calls if c[0] == "POST" and c[1] == "result"]
@@ -523,17 +544,49 @@ with sync_playwright() as pw:
             sw = f.evaluate("document.getElementById('switch').textContent")
             check(f.evaluate("document.getElementById('title').textContent") == "Daily Sprouts #2" and st["moveCount"] == 2 and not st["over"], f"game under way is left alone: moves={st['moveCount']} over={st['over']}")
             check("new board is ready" in sw and f.evaluate("!!document.getElementById('btnToday')"), f"flip notice with a button: {sw!r}")
-            for _ in range(12):
-                if f.evaluate("window.__sprouts.state().over") or not f.evaluate("window.__sprouts.cpu()"):
-                    break
-                f.clock.run_for(3000)
-            f.clock.run_for(500)
+            play_out(f, clock=True)
             posted = [c for c in calls if c[0] == "POST" and c[1] == "result"]
             check(len(posted) == 1 and '"day":2' in posted[0][2], f"result after the flip counts for the old board: {posted}")
             f.click("#btnToday")
             f.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #3'", timeout=5000)
             check(f.evaluate("document.getElementById('stats').hidden") and f.evaluate("window.__sprouts.state().moveCount") == 0, "button moves on to today's board")
         f.close()
+
+    # Free play inside the post, and back
+    g = br.new_page(viewport={"width": 1200, "height": 1000})
+    gerrs = []
+    g.on("pageerror", lambda e: gerrs.append(str(e)))
+    g.route("**/api/**", stub)
+    g.goto(URL.replace("?free", ""))
+    g.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #3'")
+    check(g.evaluate("document.getElementById('modeSwitch').textContent") == "" and g.evaluate("document.getElementById('btnNew').textContent").strip() == "New game", "daily board: no free-play link before the game is played")
+    play_out(g)
+    check(g.evaluate("document.getElementById('btnNew').textContent").strip() == "Keep playing" and g.evaluate("!!document.getElementById('btnAgain')"), "after the daily game: 'Keep playing' button and a replay link")
+    g.click("#btnAgain")
+    st = g.evaluate("window.__sprouts.state()")
+    check(st["moveCount"] == 0 and not st["over"] and st["surface"] == "torus" and g.evaluate("document.getElementById('stats').hidden"), "replay link starts today's board again")
+    play_out(g)
+    g.click("#btnNew")
+    title = g.evaluate("document.getElementById('title').textContent")
+    vis = g.evaluate("[document.querySelector('[data-surface]').offsetParent !== null, document.querySelector('[data-opponent]').offsetParent !== null, document.body.hasAttribute('data-daily'), document.body.hasAttribute('data-cpu')]")
+    check(title == "Sprouts" and vis == [True, True, False, True], f"keep playing: game header, pills shown, computer on: {title!r} {vis}")
+    g.click("[data-surface='klein']")
+    g.click("[data-seeds='5']")
+    g.click("[data-opponent='friend']")
+    st = g.evaluate("window.__sprouts.state()")
+    turn = g.evaluate("document.getElementById('turn').textContent")
+    check(st["surface"] == "klein" and st["n"] == 5 and "Player 1" in turn and not g.evaluate("document.body.hasAttribute('data-cpu')"), f"free play: klein, 5 seeds, a friend: {turn!r}")
+    g.click("[data-game='brussels']")
+    check(g.evaluate("document.querySelector('[data-opponent=computer]').disabled"), "computer pill disabled for Brussels Sprouts")
+    g.evaluate("document.querySelector('[data-opponent=computer]').click()")
+    check(not g.evaluate("document.body.hasAttribute('data-cpu')"), "computer stays off for Brussels Sprouts")
+    g.click("[data-game='sprouts']")
+    check(not g.evaluate("document.body.hasAttribute('data-cpu')") and g.evaluate("document.querySelector('[data-opponent=friend]').getAttribute('aria-pressed')") == "true", "the chosen opponent (a friend) is kept across games")
+    g.click("#btnDaily")
+    g.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #3'", timeout=5000)
+    st = g.evaluate("window.__sprouts.state()")
+    check(st["surface"] == "torus" and st["n"] == 3 and st["variant"] == "sprouts" and g.evaluate("document.querySelector('[data-surface]').offsetParent === null") and g.evaluate("document.body.hasAttribute('data-cpu')"), f"back to the daily board: {st['surface']} {st['n']} {st['variant']}")
+    check(not gerrs, "no page errors in free play " + str(gerrs))
 
     # Splash: today's board and the subreddit's numbers
     sp = br.new_page(viewport={"width": 400, "height": 512}, device_scale_factor=2)

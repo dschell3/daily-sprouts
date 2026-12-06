@@ -5,9 +5,15 @@
 //   opts.fixedBoard  true for the daily board: the header text and the address hash are
 //                    left to the caller, and the game/seed/surface pills are not used
 //   opts.opponent    'computer' for solo play: Player 2 is the computer (random legal moves)
+//   opts.onKeepPlaying  daily board only: the button after a finished game says "Keep playing"
+//                    and calls this instead of starting the same board again
+// Both can be changed later with setMode(); the Opponent pills switch the opponent too.
 export function initSprouts(opts = {}) {
-  const cpu = opts.opponent === 'computer';
-  const NAME = cpu ? { 1: 'You', 2: 'The computer' } : { 1: 'Player 1', 2: 'Player 2' };
+  let wantCpu = opts.opponent === 'computer';   // what was asked for
+  let cpu = wantCpu;                             // in force now (off for Brussels Sprouts, which the computer can't play)
+  let fixed = !!opts.fixedBoard;
+  const names = () => cpu ? { 1: 'You', 2: 'The computer' } : { 1: 'Player 1', 2: 'Player 2' };
+  let NAME = names();
   const turnText = p => cpu ? (p === 1 ? 'Your turn' : 'The computer is thinking…') : `Player ${p}'s turn`;
   const winText = w => cpu ? (w === 1 ? 'You win!' : 'The computer wins') : `Player ${w} wins!`;
 
@@ -1116,7 +1122,7 @@ export function initSprouts(opts = {}) {
   function renderControls() {
     $('btnStuck').hidden = mode !== 'challenge' || over;
     $('btnHint').hidden = !showHintBtn || over;
-    $('btnNew').textContent = over ? 'Play again' : 'New game';
+    $('btnNew').textContent = over ? (fixed && opts.onKeepPlaying ? 'Keep playing' : 'Play again') : 'New game';
     $('btnGiveUp').hidden = over || moveCount === 0;
     $('btnGiveUp').textContent = giveUpArmed ? 'Really give up? Tap again.' : 'Give up';
   }
@@ -1124,7 +1130,7 @@ export function initSprouts(opts = {}) {
   function renderSettings() {
     const br = brussels();
     document.querySelectorAll('[data-game]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.game === variant)));
-    if (!opts.fixedBoard) {
+    if (!fixed) {
       $('title').textContent = br ? 'Brussels Sprouts' : 'Sprouts';
       $('sub').textContent = br
         ? 'Join free arms with vines. Every vine grows a new cross. If you can’t join two arms on your turn, you lose.'
@@ -1143,6 +1149,14 @@ export function initSprouts(opts = {}) {
     document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     document.querySelectorAll('[data-helpers]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.helpers === 'on') === helpers)));
     document.querySelectorAll('[data-surface]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.surface === surface)));
+    document.body.toggleAttribute('data-cpu', cpu);
+    document.querySelectorAll('[data-opponent]').forEach(b => {
+      b.setAttribute('aria-pressed', String((b.dataset.opponent === 'computer') === cpu));
+      b.disabled = br && b.dataset.opponent === 'computer';
+    });
+    $('opponentNote').textContent = br ? 'The computer can’t play Brussels Sprouts yet.'
+      : cpu ? 'The computer draws random legal vines. It plays by the rules, not by a plan.'
+      : 'Two players on one screen. Pass it back and forth.';
     $('surfaceNote').textContent = surface === 'square' ? ''
       : surface === 'torus' ? 'The edges are glued to their opposites. A vine that goes off one edge comes back in on the other.'
       : 'Left and right are glued straight. Top and bottom are glued with a flip, so a vine comes back in mirrored.';
@@ -1195,16 +1209,29 @@ export function initSprouts(opts = {}) {
   // The game is also in the address (#brussels), so a link can open straight into either one.
   function setVariant(v) {
     variant = v in SEEDS ? v : 'sprouts';
+    applyOpponent();
     const [lo, hi] = SEEDS[variant];
     n = Math.min(hi, Math.max(lo, n));
     buildSeedPills();
     const hash = variant === 'sprouts' ? '' : '#' + variant;
-    if (!opts.fixedBoard && location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
+    if (!fixed && location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
     newGame();
   }
   document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => setVariant(b.dataset.game)));
+  // Who plays Player 2: the computer, or a friend on the same screen (the original game).
+  function applyOpponent() {
+    cpu = wantCpu && !brussels();
+    NAME = names();
+    document.body.toggleAttribute('data-cpu', cpu);
+  }
+  function setOpponent(computer, quiet) {
+    wantCpu = computer;
+    applyOpponent();
+    if (!quiet) newGame();
+  }
+  document.querySelectorAll('[data-opponent]').forEach(b => b.addEventListener('click', () => setOpponent(b.dataset.opponent === 'computer')));
   window.addEventListener('hashchange', () => {
-    if (opts.fixedBoard) return;
+    if (fixed) return;
     const v = location.hash.replace('#', '') || 'sprouts';
     if (v !== variant && v in SEEDS) setVariant(v);
   });
@@ -1230,7 +1257,8 @@ export function initSprouts(opts = {}) {
   // On phones the settings fold up too, so the board comes first.
   if (window.matchMedia('(max-width: 840px)').matches) $('settingsFold').open = false;
   $('logFold').addEventListener('toggle', () => { const el = $('log'); el.scrollTop = el.scrollHeight; });
-  $('btnNew').addEventListener('click', newGame);
+  // On the daily board a finished game leads on to free play, if the caller offers it.
+  $('btnNew').addEventListener('click', () => { if (over && fixed && opts.onKeepPlaying) opts.onKeepPlaying(); else newGame(); });
 
   // Small hook for automated testing; harmless in normal play. load() replaces the board with a
   // hand-built position so tests can check analysis and placement without drawing every vine.
@@ -1254,9 +1282,19 @@ export function initSprouts(opts = {}) {
     },
   };
 
+  // Switch between the daily board (fixed, header owned by the caller) and free play (the
+  // pills and the header text are the game's own). Starts a new game.
+  function setMode(cfg) {
+    fixed = !!cfg.fixedBoard;
+    setOpponent(cfg.opponent === 'computer', true);
+    if (fixed && location.hash) history.replaceState(null, '', location.pathname + location.search);
+    newGame();
+  }
+
   // Set up a board: any of surface, seed count and variant. Starts a new game.
   function setup(cfg) {
     if (cfg.variant && cfg.variant in SEEDS) variant = cfg.variant;
+    applyOpponent();
     if (cfg.surface && cfg.surface in SURFACES) surface = cfg.surface;
     const [lo, hi] = SEEDS[variant];
     if (cfg.n) n = Math.min(hi, Math.max(lo, cfg.n));
@@ -1264,10 +1302,10 @@ export function initSprouts(opts = {}) {
     newGame();
   }
 
-  if (!opts.fixedBoard) variant = (location.hash.replace('#', '') in SEEDS) ? location.hash.replace('#', '') : 'sprouts';
+  if (!fixed) variant = (location.hash.replace('#', '') in SEEDS) ? location.hash.replace('#', '') : 'sprouts';
   if (brussels()) n = Math.min(SEEDS.brussels[1], Math.max(SEEDS.brussels[0], n));
   buildSeedPills();
   newGame();
 
-  return { setup, newGame, computerMove, state: window.__sprouts.state, load: window.__sprouts.load };
+  return { setup, setMode, newGame, computerMove, state: window.__sprouts.state, load: window.__sprouts.load };
 }

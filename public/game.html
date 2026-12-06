@@ -40,6 +40,7 @@
           grow a vine on your turn, you lose.
         </p>
         <p class="switch" id="switch"></p>
+        <p class="switch" id="modeSwitch"></p>
       </header>
 
       <main>
@@ -125,6 +126,18 @@
                   aria-label="Starting seeds"
                 ></div>
               </div>
+              <div class="row free-only">
+                <p class="row-label">Opponent</p>
+                <div class="pills" role="group" aria-label="Opponent">
+                  <button class="pill" type="button" data-opponent="computer">
+                    Computer
+                  </button>
+                  <button class="pill" type="button" data-opponent="friend">
+                    A friend
+                  </button>
+                </div>
+                <p class="note" id="opponentNote"></p>
+              </div>
               <div class="row">
                 <p class="row-label">End of game</p>
                 <div class="pills" role="group" aria-label="End of game">
@@ -203,10 +216,10 @@
               <ol>
                 <li>
                   The garden starts with a few seeds.
-                  <span class="daily-only">
+                  <span class="cpu-only">
                     You go first. The computer plays after you.
                   </span>
-                  <span class="free-only">Player 1 goes first.</span>
+                  <span class="pvp-only">Player 1 goes first.</span>
                 </li>
                 <li>
                   On your turn, drag a vine from one seed to another seed. Or

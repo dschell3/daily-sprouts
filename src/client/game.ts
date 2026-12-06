@@ -26,7 +26,8 @@ async function daily(): Promise<void> {
   // Redditor's first game of the day counts (the server sees to that).
   const onEnd = async (end: {winner: 1 | 2; moves: number}): Promise<void> => {
     const endDay = day // the board this game was played on, even if the day flips now
-    if (!endDay) return
+    renderModeSwitch()
+    if (!endDay || freePlay) return
     const rsp = await postResult({
       day: endDay,
       winner: end.winner,
@@ -82,10 +83,60 @@ async function daily(): Promise<void> {
     fixedBoard: true,
     opponent,
     onEnd: end => void onEnd(end),
+    onKeepPlaying: () => toFree(),
   })
   $('btnNew').addEventListener('click', () => {
     stats.hidden = true
+    renderModeSwitch()
   })
+
+  // Free play inside the post: any surface and seed count, the computer or a friend, as in
+  // the original game. It follows a finished daily game ("Keep playing"), so nobody is led
+  // off the daily board before playing it. The daily board is a tap away again.
+  let freePlay = false
+  const modeSwitch = $('modeSwitch')
+  const switchButton = (
+    text: string,
+    onClick: () => void,
+  ): HTMLButtonElement => {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'quiet inline'
+    btn.textContent = text
+    btn.addEventListener('click', onClick)
+    return btn
+  }
+  const renderModeSwitch = (): void => {
+    modeSwitch.replaceChildren()
+    if (freePlay) {
+      modeSwitch.append(
+        switchButton(`Back to Daily Sprouts #${day}`, () => void toDaily()),
+      )
+      modeSwitch.lastElementChild?.setAttribute('id', 'btnDaily')
+    } else if ((game.state() as {over: boolean}).over) {
+      modeSwitch.append(
+        switchButton('Play today\u2019s board again', () => {
+          stats.hidden = true
+          game.newGame()
+          renderModeSwitch()
+        }),
+      )
+      modeSwitch.lastElementChild?.setAttribute('id', 'btnAgain')
+    }
+  }
+  const toFree = (): void => {
+    freePlay = true
+    delete document.body.dataset.daily
+    stats.hidden = true
+    game.setMode({fixedBoard: false, opponent: 'computer'})
+    renderModeSwitch()
+  }
+  const toDaily = async (): Promise<void> => {
+    freePlay = false
+    document.body.dataset.daily = '1'
+    game.setMode({fixedBoard: true, opponent: 'computer'})
+    await loadToday()
+  }
 
   // The server's clock, so a wrong device clock doesn't matter.
   let skew = 0
@@ -106,6 +157,7 @@ async function daily(): Promise<void> {
     const howSurface = $('howSurface') as HTMLDetailsElement
     howSurface.hidden = board.surface === 'square'
     howSurface.open = !howSurface.hidden
+    renderModeSwitch()
   }
   const loadToday = async (): Promise<void> => {
     if (loading) return
@@ -122,6 +174,7 @@ async function daily(): Promise<void> {
   // it stays playable and its result still counts for the day it belongs to. The player
   // moves on with a button.
   const tick = (): void => {
+    if (freePlay) return // the game owns the header in free play
     const left = countdownText(nextAt, new Date(Date.now() + skew))
     const sw = $('switch')
     if (left !== 'a moment') {

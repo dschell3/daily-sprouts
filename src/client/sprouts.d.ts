@@ -11,6 +11,8 @@ export type GameEnd = {
 
 export type SproutsOptions = {
   onEnd?: (end: GameEnd) => void
+  /** Daily board only: "Keep playing" after a finished game calls this instead of a replay. */
+  onKeepPlaying?: () => void
   /** Daily board: the caller owns the header text; the address hash is ignored. */
   fixedBoard?: boolean
   /** Solo play: Player 2 is the computer, which plays random legal moves. */
@@ -18,6 +20,8 @@ export type SproutsOptions = {
 }
 
 export type SproutsGame = {
+  /** Daily board (fixed, caller owns the header) or free play (pills and header are the game's). */
+  setMode(cfg: {fixedBoard: boolean; opponent?: 'computer'}): void
   /** Set surface, seed count and/or variant, then start a new game. */
   setup(cfg: {surface?: Surface; n?: number; variant?: Variant}): void
   newGame(): void

@@ -64,9 +64,11 @@ game can never go past 3*n* − 1 moves; the box asks why. Under it, the
 shared stats say how many Redditors finished today's board and how many beat
 the computer, and how many days in a row you have played. **Share my
 result** posts your result as a comment on the post, under your own name,
-with a note if you add one. Nothing is posted unless you tap it. Tap **Play
-again** for another go at the same board (it won't change your recorded
-result), or come back tomorrow for a new one.
+with a note if you add one. Nothing is posted unless you tap it. Tap **Keep
+playing** for free play: any surface, any seed count, Sprouts or Brussels
+Sprouts, against the computer or a friend on the same screen, as in the
+original game. A small link replays today's board (it won't change your
+recorded result). Or come back tomorrow for a new one.
 
 The side cards hold the rules, notes on the surfaces, a move log, settings
 (Auto or Challenge, helpers on or off) and, for the curious, some of the
@@ -101,10 +103,10 @@ is a plain web page and whose server is a small Node http server.
 Game internals (coordinates, the drawing pipeline, the raster analysis that
 detects the end of a game) are described in [docs/GAME_NOTES.md](docs/GAME_NOTES.md).
 
-`game.html?free` is free play: pick any surface and seed count and play
-pass-and-play, as in the original. Add `&cpu` to play the computer there.
-Brussels Sprouts, the original's second game, is in the code but not on the
-daily rotation yet, because the computer can't play crosses.
+`game.html?free` opens the page straight into free play; the tests use it.
+Brussels Sprouts, the original's second game, is playable there against a
+friend but not on the daily rotation yet, because the computer can't play
+crosses.
 
 ## Development
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {
+  BRUSSELS_DAYS,
   dayNumber,
   getDailyBoard,
   LAUNCH_DATE_UTC,
@@ -35,7 +36,7 @@ test('boards stay inside the agreed ranges', () => {
   }
 })
 
-test('a month covers every surface, every seed count and both games', () => {
+test('a month covers every surface and every seed count', () => {
   const seen = {surface: new Set(), n: new Set(), variant: new Set()}
   for (let d = 0; d < 31; d++) {
     const b = getDailyBoard(new Date(Date.UTC(2026, 11, 6 + d)))
@@ -44,7 +45,7 @@ test('a month covers every surface, every seed count and both games', () => {
     if (b.variant === 'sprouts') seen.n.add(b.n)
   }
   assert.equal(seen.surface.size, 3)
-  assert.equal(seen.variant.size, 2)
+  assert.equal(seen.variant.size, BRUSSELS_DAYS ? 2 : 1)
   assert.equal(seen.n.size, 4)
 })
 

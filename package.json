@@ -14,7 +14,6 @@
     "test": "npm run test:types && npm run lint && npm run test:unit && npm run build",
     "test:types": "tsc --build",
     "test:unit": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test src/**/*.test.ts",
-    "publish": "npm run clean && npm run build && devvit publish",
     "watch": "node scripts/watch.mjs",
     "dev": "devvit playtest",
     "playtest": "devvit playtest"

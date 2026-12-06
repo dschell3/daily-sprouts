@@ -386,6 +386,41 @@ with sync_playwright() as pw:
     m.click("[data-seeds='5']")
     m.screenshot(path=str(OUT / "mobile.png"))
 
+    # Computer opponent: self-play on every surface. The computer plays both sides; the game
+    # must end (Auto mode) or, if the computer can't draw a vine late in a cramped game, the
+    # analysis must still say a move exists (the known slack), and it must have got well in.
+    c = br.new_page(viewport={"width": 1200, "height": 1000})
+    cerrs = []
+    c.on("pageerror", lambda e: cerrs.append(str(e)))
+    c.goto(URL)
+    for surface in ("square", "torus", "klein"):
+        for n in (3, 5):
+            c.click(f"[data-surface='{surface}']")
+            c.click(f"[data-seeds='{n}']")
+            conceded = False
+            for _ in range(3 * n + 2):
+                st = c.evaluate("window.__sprouts.state()")
+                if st["over"]:
+                    break
+                if not c.evaluate("window.__sprouts.cpu()"):
+                    conceded = True
+                    break
+            st = c.evaluate("window.__sprouts.state()")
+            ok = st["moveCount"] <= 3 * n - 1 and (st["over"] or (conceded and st["analysis"]["movable"] and st["moveCount"] >= 2 * n - 1))
+            check(ok, f"self-play {surface} n={n}: over={st['over']} conceded={conceded} moves={st['moveCount']} movable={st['analysis']['movable']}")
+    c.screenshot(path=str(OUT / "selfplay.png"))
+    check(not cerrs, "no page errors in self-play " + str(cerrs))
+
+    # Solo mode: after the human's move the computer replies by itself
+    s = br.new_page(viewport={"width": 1200, "height": 1000})
+    s.goto(URL + "&cpu")
+    s.click("[data-seeds='3']")
+    check(s.evaluate("window.__sprouts.cpu()"), "human move made (via the move generator)")
+    s.wait_for_function("window.__sprouts.state().moveCount >= 2 || window.__sprouts.state().over", timeout=8000)
+    st = s.evaluate("window.__sprouts.state()")
+    turn = s.evaluate("document.getElementById('turn').textContent")
+    check(st["moveCount"] == 2 and st["player"] == 1 and "Your turn" in turn, f"computer replied: moves={st['moveCount']} player={st['player']} turn={turn!r}")
+
     # Daily board (no ?free): header names the day, the free-play pills are hidden
     d = br.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     d.goto(URL.replace("?free", ""))

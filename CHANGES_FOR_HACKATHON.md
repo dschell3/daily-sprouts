@@ -31,12 +31,33 @@ The original game is https://github.com/dschell3/sprouts, a single
 
 - **Daily Sprouts #N.** One shared board per UTC day, the same for everyone.
   A pure function of the date (`src/shared/daily.ts`) picks the surface
-  (square, torus or Klein bottle), the seed count (3 to 6) and, about one
-  day in five, the Brussels Sprouts variant with 2 or 3 crosses. Day 1 is
+  (square, torus or Klein bottle) and the seed count (3 to 6). Day 1 is
   Dec 6, 2026. Unit-tested: same day gives the same board, the ranges hold,
-  a month covers every surface and both games.
+  a month covers every surface and every seed count. (Brussels Sprouts days
+  are built in but switched off until the computer can play them.)
 - The server serves today's board at `api/daily` with its clock; the post
   shows "Daily Sprouts #N", the board description and a countdown to the
   next board. The in-feed splash shows the day number and today's seeds.
 - The game's surface and seed pills are hidden on the daily board.
   `game.html?free` keeps the original free-play mode for the tests.
+
+## Dec 6, 2026 (later)
+
+- **Solo play against the computer.** The original is pass-and-play on one
+  device. The daily board is now played alone against a simple computer
+  opponent (random play, no strategy). After the human's vine the computer
+  picks a random open face from the game's own region analysis, finds a path
+  through the free space with a breadth-first search on the analysis raster
+  (keeping a margin from other vines where there is room, and loops around
+  a seed when it has to join a seed to itself), and draws that path through
+  the same stroke pipeline a finger uses, so it can never make an illegal
+  move. It works on the square, the torus and the Klein bottle, including
+  vines across a seam. If it can't find room late in a cramped game it
+  concedes and the player wins.
+- The turn and win messages read "Your turn" / "Computer's turn", "You win!"
+  / "The computer wins." The player can't draw during the computer's turn.
+- Tests: a self-play check (the computer plays both sides on every surface,
+  the game ends within 3n − 1 moves, no page errors) and a solo-mode check
+  (the computer answers the human's move on its own).
+- Removed the `npm run publish` script. The hackathon wants the app
+  unpublished, playtest only.

@@ -488,6 +488,53 @@ with sync_playwright() as pw:
     e.click("#btnNew")
     check(e.evaluate("document.getElementById('stats').hidden"), "stats box hidden again on Play again")
 
+    # Midnight UTC passes while the page is open. Untouched board: switches by itself.
+    # Game under way: left alone, result counts for its own day, a button moves on.
+    flip = {"day": 2}
+    def flip_stub(route):
+        url = route.request.url
+        calls.append((route.request.method, url.split("/")[-1], route.request.post_data))
+        if url.endswith("api/daily"):
+            d = flip["day"]
+            route.fulfill(json={"day": d, "date": "2026-12-0%d" % (5 + d), "variant": "sprouts", "surface": "klein" if d == 2 else "torus", "n": 3,
+                                "now": "2026-12-07T23:59:00.000Z" if d == 2 else "2026-12-08T00:01:30.000Z",
+                                "nextAt": "2026-12-08T00:00:00.000Z" if d == 2 else "2026-12-09T00:00:00.000Z"})
+        else:
+            route.fulfill(json={"day": flip["day"], "players": 1, "wins": 1, "you": {"winner": 1, "moves": 7}, "streak": None})
+    for started in (False, True):
+        calls.clear()
+        f = br.new_page(viewport={"width": 1200, "height": 1000})
+        f.clock.install(time="2026-12-07T23:59:00Z")
+        f.route("**/api/**", flip_stub)
+        flip["day"] = 2
+        f.goto(URL.replace("?free", ""))
+        f.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #2'")
+        if started:
+            f.evaluate("window.__sprouts.cpu()")
+            f.clock.run_for(3000)
+        flip["day"] = 3
+        f.clock.run_for(90 * 1000)
+        if not started:
+            f.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #3'", timeout=5000)
+            sw = f.evaluate("document.getElementById('switch').textContent")
+            check("Next board in" in sw, f"untouched board switched itself at midnight: {sw!r}")
+        else:
+            st = f.evaluate("window.__sprouts.state()")
+            sw = f.evaluate("document.getElementById('switch').textContent")
+            check(f.evaluate("document.getElementById('title').textContent") == "Daily Sprouts #2" and st["moveCount"] == 2 and not st["over"], f"game under way is left alone: moves={st['moveCount']} over={st['over']}")
+            check("new board is ready" in sw and f.evaluate("!!document.getElementById('btnToday')"), f"flip notice with a button: {sw!r}")
+            for _ in range(12):
+                if f.evaluate("window.__sprouts.state().over") or not f.evaluate("window.__sprouts.cpu()"):
+                    break
+                f.clock.run_for(3000)
+            f.clock.run_for(500)
+            posted = [c for c in calls if c[0] == "POST" and c[1] == "result"]
+            check(len(posted) == 1 and '"day":2' in posted[0][2], f"result after the flip counts for the old board: {posted}")
+            f.click("#btnToday")
+            f.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #3'", timeout=5000)
+            check(f.evaluate("document.getElementById('stats').hidden") and f.evaluate("window.__sprouts.state().moveCount") == 0, "button moves on to today's board")
+        f.close()
+
     # Splash: today's board and the subreddit's numbers
     sp = br.new_page(viewport={"width": 400, "height": 512}, device_scale_factor=2)
     sp.route("**/api/**", stub)

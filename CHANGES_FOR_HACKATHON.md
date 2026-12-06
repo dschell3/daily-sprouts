@@ -117,3 +117,11 @@ The original game is https://github.com/dschell3/sprouts, a single
   server composes the text from the recorded result, so the comment can't
   claim a score that wasn't played. Unit-tested with a fake Reddit; the
   Playwright suite checks the button posts once with the note.
+
+## Dec 7, 2026
+
+- **Midnight handled while the post is open.** When the UTC day flips, an
+  untouched board switches to the new one by itself. A game under way is
+  left alone: it stays playable, its result still counts for the day it
+  belongs to, and a "skip to today's board" button moves on. Simulated in
+  the Playwright suite with a fake clock, both cases.

@@ -1,4 +1,5 @@
 import {navigateTo} from '@devvit/web/client'
+import type {DailyRsp} from '../shared/api.ts'
 import {countdownText, describeBoard} from '../shared/daily.ts'
 import {statsText} from '../shared/statsText.ts'
 import {fetchDaily, postResult, postShare} from './fetch.ts'
@@ -24,8 +25,13 @@ async function daily(): Promise<void> {
   // When a game ends, record it and show how the subreddit is doing today. Only this
   // Redditor's first game of the day counts (the server sees to that).
   const onEnd = async (end: {winner: 1 | 2; moves: number}): Promise<void> => {
-    if (!day) return
-    const rsp = await postResult({day, winner: end.winner, moves: end.moves})
+    const endDay = day // the board this game was played on, even if the day flips now
+    if (!endDay) return
+    const rsp = await postResult({
+      day: endDay,
+      winner: end.winner,
+      moves: end.moves,
+    })
     if (!rsp) return
     stats.replaceChildren(
       ...statsText(rsp, end).map(text => {
@@ -35,11 +41,11 @@ async function daily(): Promise<void> {
       }),
     )
     // Logged in with a recorded result: offer to comment it, as a separate choice.
-    if (rsp.you && !shared) stats.append(shareForm())
+    if (rsp.you && !shared) stats.append(shareForm(endDay))
     stats.hidden = false
   }
   let shared = false
-  const shareForm = (): HTMLFormElement => {
+  const shareForm = (shareDay: number): HTMLFormElement => {
     const form = document.createElement('form')
     form.className = 'share'
     form.innerHTML = `
@@ -53,7 +59,7 @@ async function daily(): Promise<void> {
       ev.preventDefault()
       btn.disabled = true
       msg.textContent = 'Posting\u2026'
-      const rsp = await postShare({day, note: note.value.trim()})
+      const rsp = await postShare({day: shareDay, note: note.value.trim()})
       if (rsp.ok) {
         shared = true
         note.hidden = true
@@ -80,28 +86,68 @@ async function daily(): Promise<void> {
   $('btnNew').addEventListener('click', () => {
     stats.hidden = true
   })
-  const board = await fetchDaily()
-  day = board.day
-  game.setup({variant: board.variant, surface: board.surface, n: board.n})
 
-  $('title').textContent = `Daily Sprouts #${board.day}`
-  // Judges and first-timers should see the rules without hunting: open them, and on a
-  // wrapped surface open the seam notes too.
-  ;($('howSprouts') as HTMLDetailsElement).open = true
-  const howSurface = $('howSurface') as HTMLDetailsElement
-  howSurface.hidden = board.surface === 'square'
-  howSurface.open = !howSurface.hidden
-  $('sub').textContent = describeBoard(board)
-  // Count down from the server's clock, so a wrong device clock doesn't matter.
-  const skew = Date.parse(board.now) - Date.now()
-  const nextAt = new Date(board.nextAt)
+  // The server's clock, so a wrong device clock doesn't matter.
+  let skew = 0
+  let nextAt = new Date(0)
+  let loading = false
+  const applyBoard = (board: DailyRsp): void => {
+    day = board.day
+    skew = Date.parse(board.now) - Date.now()
+    nextAt = new Date(board.nextAt)
+    shared = false
+    stats.hidden = true
+    game.setup({variant: board.variant, surface: board.surface, n: board.n})
+    $('title').textContent = `Daily Sprouts #${board.day}`
+    $('sub').textContent = describeBoard(board)
+    // Judges and first-timers should see the rules without hunting: open them, and on a
+    // wrapped surface open the seam notes too.
+    ;($('howSprouts') as HTMLDetailsElement).open = true
+    const howSurface = $('howSurface') as HTMLDetailsElement
+    howSurface.hidden = board.surface === 'square'
+    howSurface.open = !howSurface.hidden
+  }
+  const loadToday = async (): Promise<void> => {
+    if (loading) return
+    loading = true
+    try {
+      applyBoard(await fetchDaily())
+    } finally {
+      loading = false
+    }
+    tick()
+  }
+  // Every half minute: the countdown, and the switch to the next board when midnight UTC
+  // passes. A board nobody has touched switches by itself. A game under way is left alone:
+  // it stays playable and its result still counts for the day it belongs to. The player
+  // moves on with a button.
   const tick = (): void => {
     const left = countdownText(nextAt, new Date(Date.now() + skew))
-    $('switch').textContent =
-      left === 'a moment'
-        ? 'A new board is ready. Reload to play it.'
-        : `Next board in ${left}. Same board for everyone today.`
+    const sw = $('switch')
+    if (left !== 'a moment') {
+      sw.textContent = `Next board in ${left}. Same board for everyone today.`
+      return
+    }
+    const st = game.state() as {moveCount: number; over: boolean}
+    if (st.moveCount === 0 && !st.over) {
+      void loadToday()
+      return
+    }
+    if (sw.querySelector('#btnToday')) return
+    sw.textContent = st.over
+      ? 'A new board is ready. '
+      : 'A new board is ready. Finish this game first, or '
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'quiet inline'
+    btn.id = 'btnToday'
+    btn.textContent = st.over
+      ? 'Play today\u2019s board'
+      : 'skip to today\u2019s board'
+    btn.addEventListener('click', () => void loadToday())
+    sw.append(btn)
   }
+  applyBoard(await fetchDaily())
   tick()
   setInterval(tick, 30000)
 }

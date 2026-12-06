@@ -63,10 +63,10 @@ In the browser wizard:
   the template is skipped because the project already exists. That is fine.
 - Copy the code it shows back into the terminal if the CLI asks for it.
 
-Afterwards check that the name landed:
+Afterwards check that the name landed (PowerShell on Windows):
 
-```bash
-grep '"name"' devvit.json package.json
+```powershell
+Select-String '"name"' devvit.json, package.json
 ```
 
 Commit that change on the branch (it is a one-line change in each file):

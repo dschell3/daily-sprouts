@@ -4,6 +4,7 @@
   "files": {
     "includes": [
       "src/**",
+      "scripts/**",
       "public/*.html",
       "*.json",
       "*.jsonc",

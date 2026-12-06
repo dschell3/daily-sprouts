@@ -27,7 +27,41 @@ compare with the subreddit.
 
 Best Ported Daily Game (an existing game, significantly updated for Reddit).
 
-## Description
+## Project story (the "About the project" field, Markdown)
+
+## Inspiration
+
+A math professor at Sacramento State asked me for a browser version of Sprouts for her classes. Sprouts is the pencil-and-paper game John Conway and Michael Paterson invented in 1967: a few dots, draw curves between them, every curve grows a new dot, and the player who can't move loses. It looks like doodling and turns into graph theory and topology fast. She wanted it mainly for a graduate topology course, which is why it plays on a torus and a Klein bottle as well as on a flat square, and it gets used for small in-class competitions too.
+
+That version is a single web page, two players passing one phone back and forth. When I saw the Game of the Day hackathon I thought Sprouts was a natural daily: a board is small, a game takes a couple of minutes, and the same board for everyone makes the results worth comparing. So I ported it to Reddit.
+
+## What it does
+
+Every day at midnight UTC there is a new board, Daily Sprouts #N. The date picks the surface (square, torus or Klein bottle) and the number of seeds, so everyone on Reddit gets the same garden. You play it solo against a simple computer opponent, drawing vines with a finger or a mouse. When the game ends the post tells you how the subreddit is doing: how many Redditors finished today's board and how many beat the computer. It keeps your streak of days played, and a "Share my result" button posts your result as a comment under your own name. After the daily game, "Keep playing" opens free play: any surface, any seed count, against the computer or a friend on the same screen.
+
+## How I built it
+
+Devvit Web, plain TypeScript, no framework. The original game logic moved into a module unchanged. The in-feed splash shows the day number, the seeds and the subreddit's numbers; the Play button opens the expanded view with the game. A small Node server has four routes: today's board, the stats, a result and a share. Redis holds the per-day numbers, the streaks and the id of the pinned prompt comment. The daily board is a pure function of the UTC date, so it is unit-tested. The stats store and the Reddit comment call sit behind small interfaces, so the server routes are tested with in-memory fakes. A Playwright suite drives real mouse strokes through the board, plays the computer against itself on every surface, checks the daily page with a stubbed server, and simulates midnight with a fake clock.
+
+## Challenges
+
+The computer opponent. A daily game needs to be playable alone, and the original had no opponent at all. The game already had a region analysis that decides when a game is over, built on a pixel raster of the vines. I reused it: the computer picks a random open region, finds a path through the free space with a breadth-first search, and then draws that path through the same stroke pipeline a finger uses. So it can't make an illegal move, and it works across the seams of a torus or a Klein bottle. Getting it to draw vines that pass the game's own clearance rules took several rounds: keeping a margin from walls, leaving a seed at an angle that doesn't overlap its existing vines, and rounding the grid path off so the vines don't look like circuit traces. In a cramped late game it can still fail to find room; then it concedes.
+
+Reddit's rules for commenting on a user's behalf were a second one. Score comments have to be the player's explicit choice, posted as the player, and score-only comments have to reply to one pinned prompt rather than pile up at the top level. The app creates and pins that prompt itself the first time someone shares.
+
+## Accomplishments
+
+The whole daily loop works end to end in a real post: board, computer, shared stats, streaks, and a comment under your own username. The original game logic didn't change, and its gameplay test suite still passes alongside the new tests.
+
+## What I learned
+
+Devvit Web, from zero: how an interactive post is split into an in-feed view and an expanded view, how the client talks to the server, what Redis gives you, and why Reddit gates actions taken on a user's behalf. And that a random opponent that merely obeys the rules is already good enough to make a daily game feel like a game.
+
+## What's next
+
+Let the computer play Brussels Sprouts, the original's second game, so it can join the daily rotation. A smarter opponent for small boards. And, if the subreddit wants it, a weekly board on a surface nobody has played before.
+
+## Description (older draft, reuse what you like)
 
 ### What it is
 

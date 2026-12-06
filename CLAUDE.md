@@ -92,7 +92,7 @@ Get the existing 2D Sprouts game running inside a Reddit post, add a daily loop,
 - Per-user streaks (Redis, keyed by Reddit username).
 - "Share my result" → comment on the post.
 - Free-play mode (any surface/seeds) alongside the daily board.
-- Three.js 3D torus view (read-only mirror of the board).
+- Three.js 3D torus view (read-only mirror of the board). **Done Sun night** (`src/client/torus3d.ts`, lazy chunk); Klein days get a text note instead, since a Klein bottle has no self-free 3D model.
 
 ### Decided (Sun): solo daily against the computer
 The daily board is played solo against a simple **random-play** computer (Player 2). The original pass-and-play stays as free play (`game.html?free`). The computer picks a random legal face from `analyze()`, finds a path with a BFS over the free raster pixels and draws it through the normal stroke pipeline, so it obeys the same rules as a human. If it can't draw a vine in a cramped late-game face, it concedes and the human wins. Brussels Sprouts days are off (`BRUSSELS_DAYS = false` in `src/shared/daily.ts`) until the computer can play crosses. No strategy; keep it simple.

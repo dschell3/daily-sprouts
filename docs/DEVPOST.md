@@ -37,7 +37,7 @@ That version is a single web page, two players passing one phone back and forth.
 
 ## What it does
 
-Every day at midnight UTC there is a new board, Daily Sprouts #N. The date picks the surface (square, torus or Klein bottle) and the number of seeds, so everyone on Reddit gets the same garden. You play it solo against a simple computer opponent, drawing vines with a finger or a mouse. When the game ends the post tells you how the subreddit is doing: how many Redditors finished today's board and how many beat the computer. It keeps your streak of days played, and a "Share my result" button posts your result as a comment under your own name. After the daily game, "Keep playing" opens free play: any surface, any seed count, against the computer or a friend on the same screen.
+Every day at midnight UTC there is a new board, Daily Sprouts #N. The date picks the surface (square, torus or Klein bottle) and the number of seeds, so everyone on Reddit gets the same garden. You play it solo against a simple computer opponent, drawing vines with a finger or a mouse. When the game ends the post tells you how the subreddit is doing: how many Redditors finished today's board and how many beat the computer. It keeps your streak of days played, and a "Share my result" button posts your result as a comment under your own name. After the daily game, "Keep playing" opens free play: any surface, any seed count, against the computer or a friend on the same screen. On torus days a card under the board shows the garden wrapped onto a 3D donut, every vine where it is on the board, so you can see why a vine that goes off one edge comes back on the other.
 
 ## How I built it
 
@@ -132,6 +132,10 @@ no daily anything. Everything below was built between Dec 5 and Dec 8, 2026.
   following Reddit's user-action rules and its game-score comment guidance
   (explicit tap, score-only comments under one pinned prompt, a note makes
   it a top-level comment).
+- A 3D view of the torus (three.js): a read-only mirror of the board on a
+  donut, updated after every move, loaded only when its card is open. The
+  Klein bottle gets a short note and diagram instead, since it cannot be
+  built in 3D without passing through itself.
 - How-to-play rewritten for solo play, plus notes for the wrapped surfaces,
   shown open on the daily board.
 - A README for the Reddit version.

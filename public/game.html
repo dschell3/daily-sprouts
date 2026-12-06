@@ -103,6 +103,67 @@
         </section>
 
         <aside>
+          <section class="card surface-card" id="torusCard" hidden>
+            <details class="fold" id="torusFold">
+              <summary><h2>See it on the torus</h2></summary>
+              <div class="torus-view" id="torusView">
+                <p class="note">Loading the 3D view…</p>
+              </div>
+              <p class="note">
+                The square is the torus unrolled. Its left and right edges are
+                glued, and so are the top and bottom, so a vine that leaves one
+                edge is just going round the donut. Drag sideways to spin it.
+              </p>
+            </details>
+          </section>
+
+          <section class="card surface-card" id="kleinCard" hidden>
+            <details class="fold" id="kleinFold">
+              <summary><h2>Why the Klein bottle flips</h2></summary>
+              <div class="klein-row">
+                <svg class="klein-pic" viewBox="0 0 120 120" aria-hidden="true">
+                  <rect x="10" y="10" width="100" height="100" rx="3" />
+                  <path
+                    class="arrow"
+                    d="M52 2 l5 3.5 l-5 3.5 M61 2 l5 3.5 l-5 3.5"
+                  />
+                  <path
+                    class="arrow"
+                    d="M68 111 l-5 3.5 l5 3.5 M59 111 l-5 3.5 l5 3.5"
+                  />
+                  <path class="arrow" d="M2 56 l3.5 5 l3.5 -5" />
+                  <path class="arrow" d="M111 56 l3.5 5 l3.5 -5" />
+                  <path class="vine" d="M40 72 C 38 52, 34 32, 36 10" />
+                  <path class="vine" d="M84 110 C 86 96, 88 86, 90 78" />
+                  <circle class="dot" cx="40" cy="72" r="5.5" />
+                  <circle class="dot" cx="90" cy="78" r="5.5" />
+                </svg>
+                <div>
+                  <p class="note">
+                    A Klein bottle is a torus with a twist. Left and right are
+                    glued straight, as on the torus. Top and bottom are glued
+                    with a flip: leave the top near the left and you come back
+                    in at the bottom near the right, mirrored.
+                  </p>
+                  <p class="note">
+                    The double arrows on the frame point opposite ways to show
+                    the flip. There is no 3D picture: a Klein bottle can only be
+                    built in 3D by passing through itself.
+                  </p>
+                  <p class="note">
+                    Want the maths?
+                    <a
+                      id="kleinLink"
+                      href="https://www.nmokey.com/klein-bottle/#klein-bottle"
+                      >Read more about the Klein bottle</a
+                    >
+                    (opens outside Reddit).
+                  </p>
+                </div>
+              </div>
+            </details>
+          </section>
+
           <section class="card">
             <details class="fold" id="settingsFold" open>
               <summary><h2>Settings</h2></summary>

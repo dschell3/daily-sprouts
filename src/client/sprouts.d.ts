@@ -9,8 +9,16 @@ export type GameEnd = {
   variant: Variant
 }
 
+export type BoardChange = {
+  surface: Surface
+  spots: {x: number; y: number; deg: number}[]
+  edges: {a: number; b: number; pts: {x: number; y: number}[]; breaks: number[]; player: 1 | 2}[]
+}
+
 export type SproutsOptions = {
   onEnd?: (end: GameEnd) => void
+  /** After every render: the board as drawn, for read-only mirrors such as the 3D torus. */
+  onChange?: (board: BoardChange) => void
   /** Daily board only: "Keep playing" after a finished game calls this instead of a replay. */
   onKeepPlaying?: () => void
   /** Daily board: the caller owns the header text; the address hash is ignored. */

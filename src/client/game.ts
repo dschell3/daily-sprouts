@@ -4,6 +4,7 @@ import {countdownText, describeBoard} from '../shared/daily.ts'
 import {statsText} from '../shared/statsText.ts'
 import {fetchDaily, postResult, postShare} from './fetch.ts'
 import {initSprouts} from './sprouts.js'
+import {initSurfaceViews} from './surfaceViews.ts'
 
 // `game.html?free` is free play: every surface and seed count, as in the original game,
 // two players on one screen. Add `&cpu` to play the computer. Without `free`, the page is
@@ -20,6 +21,7 @@ const $ = (id: string): HTMLElement => {
 
 async function daily(): Promise<void> {
   document.body.dataset.daily = '1'
+  const views = initSurfaceViews()
   const stats = $('stats')
   let day = 0
   // When a game ends, record it and show how the subreddit is doing today. Only this
@@ -82,6 +84,7 @@ async function daily(): Promise<void> {
   const game = initSprouts({
     fixedBoard: true,
     opponent,
+    onChange: views.update,
     onEnd: end => void onEnd(end),
     onKeepPlaying: () => toFree(),
   })
@@ -157,6 +160,7 @@ async function daily(): Promise<void> {
     const howSurface = $('howSurface') as HTMLDetailsElement
     howSurface.hidden = board.surface === 'square'
     howSurface.open = !howSurface.hidden
+    if (board.surface === 'torus') views.open()
     renderModeSwitch()
   }
   const loadToday = async (): Promise<void> => {
@@ -205,5 +209,5 @@ async function daily(): Promise<void> {
   setInterval(tick, 30000)
 }
 
-if (free) initSprouts({opponent})
+if (free) initSprouts({opponent, onChange: initSurfaceViews().update})
 else void daily()

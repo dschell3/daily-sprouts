@@ -102,7 +102,7 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errs.append(str(e)))
     page.goto(URL)
     g = G(page)
-    folds = page.evaluate("[...document.querySelectorAll('details.fold')].map(d => d.open)")
+    folds = page.evaluate("[...document.querySelectorAll('.card:not(.surface-card) details.fold')].map(d => d.open)")
     check(folds == [True, False, False], f"on desktop only Settings starts open: {folds}")
 
     # --- Scripted 2-seed game: A=(350,250), B=(150,250) ---
@@ -408,7 +408,7 @@ with sync_playwright() as pw:
     # Mobile screenshot
     m = br.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     m.goto(URL)
-    folds = m.evaluate("[...document.querySelectorAll('details.fold')].map(d => d.open)")
+    folds = m.evaluate("[...document.querySelectorAll('.card:not(.surface-card) details.fold')].map(d => d.open)")
     check(folds == [False, False, False], f"all side cards start folded on a phone: {folds}")
     m.click("#settingsFold summary")
     m.click("[data-seeds='5']")
@@ -458,7 +458,7 @@ with sync_playwright() as pw:
     check(title.startswith("Daily Sprouts #") and ("seed" in sub or "cross" in sub), f"daily header: {title} / {sub}")
     check(d.evaluate("document.querySelector('[data-surface]').offsetParent === null"), "surface pills hidden on the daily board")
     check(3 <= st["n"] <= 6 or st["variant"] == "brussels", f"daily seed count in range: {st['n']} {st['variant']}")
-    first = d.evaluate("getComputedStyle(document.querySelector('aside .card')).order === '0' && getComputedStyle(document.querySelector('.how-card')).order === '-1' && document.querySelector('.free-only.card').offsetParent === null")
+    first = d.evaluate("getComputedStyle(document.querySelector('aside .card:not(.surface-card)')).order === '0' && getComputedStyle(document.querySelector('.how-card')).order === '-1' && getComputedStyle(document.querySelector('.surface-card')).order === '-2' && document.querySelector('.free-only.card').offsetParent === null")
     check(first, "daily: rules card first in the sidebar, scoreboard hidden")
     how = d.evaluate("[document.getElementById('howSprouts').open, document.getElementById('howSurface').hidden, document.querySelector('.daily-only').offsetParent !== null, document.getElementById('msg').textContent]")
     check(how[0] and how[1] == (st["surface"] == "square") and how[2] and "computer" in how[3], f"daily how-to-play open, surface notes only on a wrapped surface, solo text shown: {how}")
@@ -490,6 +490,11 @@ with sync_playwright() as pw:
     e.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #3'")
     how = e.evaluate("[document.getElementById('howSurface').hidden, document.getElementById('howSurface').open]")
     check(how == [False, True], f"torus day: surface notes shown and open: {how}")
+    cards = e.evaluate("[document.getElementById('torusCard').hidden, document.getElementById('kleinCard').hidden, document.getElementById('torusFold').open]")
+    check(cards == [False, True, True], f"torus day: the 3D card is shown and open, the Klein note hidden: {cards}")
+    e.wait_for_selector("canvas.torus-canvas", timeout=10000)
+    cw = e.evaluate("(() => { const c = document.querySelector('canvas.torus-canvas'); return [c.width, c.height, c.getAttribute('role')]; })()")
+    check(cw[0] > 100 and cw[0] == cw[1] and cw[2] == "img", f"3D torus renders into a square canvas: {cw}")
     play_out(e)
     e.wait_for_function("!document.getElementById('stats').hidden", timeout=5000)
     text = e.evaluate("document.getElementById('stats').textContent")
@@ -576,6 +581,11 @@ with sync_playwright() as pw:
     st = g.evaluate("window.__sprouts.state()")
     turn = g.evaluate("document.getElementById('turn').textContent")
     check(st["surface"] == "klein" and st["n"] == 5 and "Player 1" in turn and not g.evaluate("document.body.hasAttribute('data-cpu')"), f"free play: klein, 5 seeds, a friend: {turn!r}")
+    cards = g.evaluate("[document.getElementById('torusCard').hidden, document.getElementById('kleinCard').hidden, document.getElementById('kleinLink').href]")
+    check(cards[0] and not cards[1] and cards[2].startswith("https://www.nmokey.com/klein-bottle/"), f"free play on the Klein bottle: the Klein note replaces the 3D card: {cards}")
+    g.click("[data-surface='square']")
+    cards = g.evaluate("[document.getElementById('torusCard').hidden, document.getElementById('kleinCard').hidden]")
+    check(cards == [True, True], f"free play on the square: no surface card: {cards}")
     g.click("[data-game='brussels']")
     check(g.evaluate("document.querySelector('[data-opponent=computer]').disabled"), "computer pill disabled for Brussels Sprouts")
     g.evaluate("document.querySelector('[data-opponent=computer]').click()")
@@ -586,6 +596,7 @@ with sync_playwright() as pw:
     g.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #3'", timeout=5000)
     st = g.evaluate("window.__sprouts.state()")
     check(st["surface"] == "torus" and st["n"] == 3 and st["variant"] == "sprouts" and g.evaluate("document.querySelector('[data-surface]').offsetParent === null") and g.evaluate("document.body.hasAttribute('data-cpu')"), f"back to the daily board: {st['surface']} {st['n']} {st['variant']}")
+    check(not g.evaluate("document.getElementById('torusCard').hidden") and g.evaluate("!!document.querySelector('canvas.torus-canvas')"), "back to the daily board: the 3D torus card is back")
     check(not gerrs, "no page errors in free play " + str(gerrs))
 
     # Splash: today's board and the subreddit's numbers

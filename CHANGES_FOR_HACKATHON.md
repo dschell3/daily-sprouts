@@ -149,3 +149,24 @@ The original game is https://github.com/dschell3/sprouts, a single
   sampled more coarsely and averaged more before it is drawn, so corners
   melt into curves; in tight spots it falls back to the raw path. Self-play
   over 24 games on all three surfaces ends as often as before.
+
+## Dec 7, 2026 (the torus in 3D)
+
+- **See it on the torus.** On torus days a card under the board shows the
+  garden wrapped onto a 3D donut (three.js), with the seeds and vines where
+  they are on the board, updated after every move. Drag sideways to spin it;
+  it turns slowly on its own otherwise (not with reduced motion). It is a
+  read-only mirror: drawing stays on the square. The middle of the board
+  faces out, the glued edges meet on the inside. Colours follow light and
+  dark mode.
+- three.js is bundled as its own chunk (esbuild code splitting) and loaded
+  only when the card is open, so the game bundle is unchanged (34 KB). If
+  WebGL is missing the card says so and nothing else is affected.
+- On Klein bottle days the card is a short note instead, with a small
+  diagram of the flip and a link to a fuller explanation, since a Klein
+  bottle cannot be built in 3D without passing through itself.
+- Both cards also follow the surface pills in free play.
+- Tests: unit tests for the square-to-donut mapping (glued edges meet), and
+  Playwright checks that the torus card renders into a canvas on a torus
+  day, that the Klein note replaces it on the Klein bottle, and that neither
+  shows on the square.

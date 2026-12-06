@@ -57,6 +57,14 @@ from there. Starting a new vine from a seed drops the waiting one.
 A loop around the torus fences nothing off. Both sides of it are the same
 patch of soil. That changes who wins.
 
+On torus days a card under the board, **See it on the torus**, shows the
+same garden wrapped onto a 3D donut, with every seed and vine where it is on
+the board. It updates after each move; drag sideways to spin it. It answers
+the question the torus raises: a vine that leaves one edge is just going
+round the donut. The Klein bottle has no honest 3D picture (any model of it
+passes through itself), so on Klein days the card is a short note on the
+flip, with a link to a fuller explanation.
+
 ### After the game
 
 The win box names the winner and how long the game took. With *n* seeds a
@@ -93,6 +101,12 @@ is a plain web page and whose server is a small Node http server.
   interface, and `src/server/share.ts` posts the result comment through a
   one-method Reddit interface, so the routes are unit-tested with in-memory
   fakes.
+- `src/client/torus3d.ts` is the read-only 3D mirror of the board on torus
+  days, built with three.js. `src/shared/torusMap.ts` is the mapping from the
+  square to the donut (unit-tested: glued edges meet). three.js is bundled as
+  its own chunk and loaded only when the card is open, so the game itself
+  stays small. `src/client/surfaceViews.ts` shows the torus card or the Klein
+  note for whatever surface is on the board.
 - The computer opponent lives in `src/client/sprouts.js`. It picks a random
   open face from the game's own region analysis, finds a path through the
   free space with a breadth-first search on the analysis raster, and feeds

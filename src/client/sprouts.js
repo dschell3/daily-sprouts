@@ -5,6 +5,7 @@
 //   opts.fixedBoard  true for the daily board: the header text and the address hash are
 //                    left to the caller, and the game/seed/surface pills are not used
 //   opts.opponent    'computer' for solo play: Player 2 is the computer (random legal moves)
+//   opts.onChange({ surface, spots, edges })  called after every render, for read-only mirrors
 //   opts.onKeepPlaying  daily board only: the button after a finished game says "Keep playing"
 //                    and calls this instead of starting the same board again
 // Both can be changed later with setMode(); the Opponent pills switch the opponent too.
@@ -1194,6 +1195,7 @@ export function initSprouts(opts = {}) {
     renderSettings();
     renderLog();
     renderScores();
+    if (opts.onChange) opts.onChange({ surface, spots, edges });
   }
 
   // ---- Wiring ----

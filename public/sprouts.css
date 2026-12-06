@@ -93,6 +93,19 @@
   .fold[open] > summary { margin-bottom: 10px; }
   @media (prefers-reduced-motion: reduce) { .fold > summary::before { transition: none; } }
 
+  /* Surface explainers under the board: the 3D torus and the Klein note */
+  .torus-view { display: flex; justify-content: center; min-height: 120px; }
+  .torus-canvas { display: block; max-width: 100%; touch-action: pan-y; cursor: grab; border-radius: 12px; }
+  .torus-canvas:active { cursor: grabbing; }
+  .klein-row { display: flex; gap: 14px; align-items: flex-start; }
+  .klein-pic { width: 112px; flex: none; }
+  .klein-pic rect { fill: var(--bed); stroke: var(--frame); stroke-width: 3; }
+  .klein-pic .arrow { fill: none; stroke: var(--frame); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .klein-pic .vine { fill: none; stroke: var(--p1); stroke-width: 3; stroke-linecap: round; }
+  .klein-pic .vine + .vine { stroke-dasharray: 4 3; }
+  .klein-pic .dot { fill: var(--seed); }
+  @media (max-width: 400px) { .klein-row { flex-direction: column; } }
+
   .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
   .turn { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: 700; }
   .chip { width: 18px; height: 18px; border-radius: 50%; flex: none; }
@@ -217,3 +230,4 @@
   #modeSwitch:empty { display: none; }
   /* On the daily board the rules come first; the session scoreboard is replaced by the shared stats. */
   body[data-daily] .how-card { order: -1; }
+  .surface-card { order: -2; }

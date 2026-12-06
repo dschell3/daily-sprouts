@@ -15,6 +15,8 @@ const client = await esbuild.context({
   ...common,
   entryPoints: ['src/client/splash.ts', 'src/client/game.ts'],
   format: 'esm',
+  splitting: true,
+  chunkNames: 'chunks/[name]-[hash]',
   outdir: 'public',
   platform: 'browser',
 })

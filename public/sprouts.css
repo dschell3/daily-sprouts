@@ -152,6 +152,9 @@
     background: var(--btn-bg); border: 2px solid currentColor; font-weight: 600;
   }
   .win p { margin: 4px 0 0; font-weight: 400; color: var(--ink); font-size: 0.93rem; }
+  .stats { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--btn-bg); color: var(--ink); font-size: 0.93rem; }
+  .stats p { margin: 0; }
+  .stats p + p { margin-top: 4px; }
 
   .controls { display: flex; gap: 8px; margin-top: 12px; }
   .controls .btn { flex: 1; }

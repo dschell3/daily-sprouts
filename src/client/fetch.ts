@@ -1,4 +1,9 @@
-import {type DailyRsp, Endpoint} from '../shared/api.ts'
+import {
+  type DailyRsp,
+  Endpoint,
+  type ResultReq,
+  type StatsRsp,
+} from '../shared/api.ts'
 import {getDailyBoard, nextBoardAt} from '../shared/daily.ts'
 
 /**
@@ -22,4 +27,32 @@ export async function fetchDaily(): Promise<DailyRsp> {
     now: now.toISOString(),
     nextAt: nextBoardAt(now).toISOString(),
   }
+}
+
+/** Today's shared stats, or null when the server can't be reached. */
+export async function fetchStats(day: number): Promise<StatsRsp | null> {
+  return getJson<StatsRsp>(`${Endpoint.GetStats}?day=${day}`)
+}
+
+/** Record a finished daily game. Returns the day's stats, or null when the server is away. */
+export async function postResult(req: ResultReq): Promise<StatsRsp | null> {
+  return getJson<StatsRsp>(Endpoint.PostResult, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(req),
+  })
+}
+
+async function getJson<T>(url: string, init?: RequestInit): Promise<T | null> {
+  try {
+    const rsp = await fetch(url, {
+      ...init,
+      headers: {Accept: 'application/json', ...init?.headers},
+    })
+    if (rsp.ok) return (await rsp.json()) as T
+    console.error(`HTTP status ${rsp.status}: ${rsp.statusText}`)
+  } catch (err) {
+    console.error(`HTTP error: ${err instanceof Error ? err.message : err}`)
+  }
+  return null
 }

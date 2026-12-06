@@ -431,6 +431,54 @@ with sync_playwright() as pw:
     check(d.evaluate("document.querySelector('[data-surface]').offsetParent === null"), "surface pills hidden on the daily board")
     check(3 <= st["n"] <= 6 or st["variant"] == "brussels", f"daily seed count in range: {st['n']} {st['variant']}")
     d.screenshot(path=str(OUT / "daily.png"))
+
+    # Daily board offline: the stats server can't be reached, so the win box shows but the
+    # stats box stays hidden and nothing breaks.
+    derrs = []
+    d.on("pageerror", lambda e: derrs.append(str(e)))
+    for _ in range(3 * st["n"] + 2):
+        if d.evaluate("window.__sprouts.state().over") or not d.evaluate("window.__sprouts.cpu()"):
+            break
+        d.wait_for_function("window.__sprouts.state().player === 1 || window.__sprouts.state().over", timeout=8000)
+    d.wait_for_timeout(300)
+    check(d.evaluate("document.getElementById('stats').hidden"), "stats box hidden when the server is away")
+    check(not derrs, "no page errors on the daily board " + str(derrs))
+
+    # Daily board with a stats server (stubbed): the win box is followed by today's numbers.
+    e = br.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    calls = []
+    def stub(route):
+        url = route.request.url
+        calls.append((route.request.method, url.split("/")[-1], route.request.post_data))
+        if url.endswith("api/daily"):
+            route.fulfill(json={"day": 3, "date": "2026-12-08", "variant": "sprouts", "surface": "square", "n": 3,
+                                "now": "2026-12-08T18:00:00.000Z", "nextAt": "2026-12-09T00:00:00.000Z"})
+        else:
+            route.fulfill(json={"day": 3, "players": 12, "wins": 7, "you": {"winner": 1, "moves": 7}})
+    e.route("**/api/**", stub)
+    e.goto(URL.replace("?free", ""))
+    e.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #3'")
+    for _ in range(12):
+        if e.evaluate("window.__sprouts.state().over") or not e.evaluate("window.__sprouts.cpu()"):
+            break
+        e.wait_for_function("window.__sprouts.state().player === 1 || window.__sprouts.state().over", timeout=8000)
+    e.wait_for_function("!document.getElementById('stats').hidden", timeout=5000)
+    text = e.evaluate("document.getElementById('stats').textContent")
+    posted = [c for c in calls if c[0] == "POST" and c[1] == "result"]
+    check("12 Redditors have played today. 7 beat the computer." in text, f"stats shown after the game: {text!r}")
+    check(len(posted) == 1 and '"day":3' in posted[0][2], f"result posted once: {posted}")
+    e.screenshot(path=str(OUT / "daily_over.png"))
+    e.click("#btnNew")
+    check(e.evaluate("document.getElementById('stats').hidden"), "stats box hidden again on Play again")
+
+    # Splash: today's board and the subreddit's numbers
+    sp = br.new_page(viewport={"width": 400, "height": 512}, device_scale_factor=2)
+    sp.route("**/api/**", stub)
+    sp.goto(URL.replace("game.html?free", "splash.html"))
+    sp.wait_for_function("!document.getElementById('stats').hidden", timeout=5000)
+    text = sp.evaluate("document.getElementById('stats').textContent")
+    check("12 Redditors" in text, f"splash stats: {text!r}")
+    sp.screenshot(path=str(OUT / "splash.png"))
     br.close()
 
 print("\nFAILURES:", fails if fails else "none")

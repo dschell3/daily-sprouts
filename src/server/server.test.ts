@@ -3,14 +3,21 @@ import {createServer} from 'node:http'
 import type {AddressInfo, Server} from 'node:net'
 import {after, before, test} from 'node:test'
 import {type Context, runWithContext} from '@devvit/web/server'
-import {type DailyRsp, Endpoint, type ErrorRsp} from '../shared/api.ts'
-import {getDailyBoard} from '../shared/daily.ts'
-import {onReq, routeDaily} from './server.ts'
+import {
+  type DailyRsp,
+  Endpoint,
+  type ErrorRsp,
+  type StatsRsp,
+} from '../shared/api.ts'
+import {dayNumber, getDailyBoard} from '../shared/daily.ts'
+import {onReq, routeDaily, setStore} from './server.ts'
+import {fakeStore} from './stats.test.ts'
 
 let server: Server
 let serverURL: string
 
 before(async () => {
+  setStore(fakeStore())
   server = createServer(async (req, rsp) => {
     await runWithContext(
       {
@@ -71,4 +78,58 @@ test('404', async () => {
     error: 'not found',
     status: 404,
   })
+})
+
+test('POST api/result then GET api/stats', async () => {
+  const day = dayNumber(new Date())
+  const post = (body: unknown): Promise<Response> =>
+    fetch(`${serverURL}/${Endpoint.PostResult}`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    })
+  let rsp = await post({day, winner: 1, moves: 7})
+  assert.equal(rsp.status, 200)
+  assert.deepEqual<StatsRsp>(await rsp.json(), {
+    day,
+    players: 1,
+    wins: 1,
+    you: {winner: 1, moves: 7},
+  })
+  // The same Redditor again: nothing changes.
+  rsp = await post({day, winner: 2, moves: 8})
+  assert.deepEqual<StatsRsp>(await rsp.json(), {
+    day,
+    players: 1,
+    wins: 1,
+    you: {winner: 1, moves: 7},
+  })
+  rsp = await fetch(`${serverURL}/${Endpoint.GetStats}?day=${day}`)
+  assert.equal(rsp.status, 200)
+  assert.deepEqual<StatsRsp>(await rsp.json(), {
+    day,
+    players: 1,
+    wins: 1,
+    you: {winner: 1, moves: 7},
+  })
+  rsp = await fetch(`${serverURL}/${Endpoint.GetStats}`)
+  assert.equal(((await rsp.json()) as StatsRsp).day, day)
+})
+
+test('bad results are refused', async () => {
+  const day = dayNumber(new Date())
+  for (const body of [
+    {day: day + 1, winner: 1, moves: 7},
+    {day, winner: 3, moves: 7},
+    {day, winner: 1, moves: 'x'},
+    'not json',
+  ]) {
+    const rsp = await fetch(`${serverURL}/${Endpoint.PostResult}`, {
+      method: 'POST',
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    })
+    assert.equal(rsp.status, 400, JSON.stringify(body))
+  }
+  const rsp = await fetch(`${serverURL}/${Endpoint.GetStats}?day=${day + 5}`)
+  assert.equal(rsp.status, 400)
 })

@@ -1,5 +1,5 @@
 import type {IncomingMessage, ServerResponse} from 'node:http'
-import {context, reddit} from '@devvit/web/server'
+import {context, reddit, redis} from '@devvit/web/server'
 import type {
   PartialJsonValue,
   TriggerResponse,
@@ -10,10 +10,25 @@ import {
   Endpoint,
   EndpointMethod,
   type ErrorRsp,
+  type ResultReq,
+  type StatsRsp,
 } from '../shared/api.ts'
-import {getDailyBoard, nextBoardAt} from '../shared/daily.ts'
+import {dayNumber, getDailyBoard, nextBoardAt} from '../shared/daily.ts'
+import {
+  isRecentDay,
+  isResult,
+  readStats,
+  recordResult,
+  type Store,
+} from './stats.ts'
 
-type AnyRsp = DailyRsp | UiResponse | TriggerResponse | ErrorRsp
+type AnyRsp = DailyRsp | StatsRsp | UiResponse | TriggerResponse | ErrorRsp
+
+/** Where the stats live. Redis on Reddit; the tests swap in a fake. */
+let store: Store = redis
+export function setStore(s: Store): void {
+  store = s
+}
 
 export async function onReq(
   reqMsg: IncomingMessage,
@@ -32,7 +47,8 @@ async function route(
   reqMsg: IncomingMessage,
   rspMsg: ServerResponse,
 ): Promise<void> {
-  const endpoint = reqMsg.url?.slice(1).split('?')[0] as Endpoint
+  const [path, query] = reqMsg.url?.slice(1).split('?') ?? ['']
+  const endpoint = path as Endpoint
   const method = EndpointMethod[endpoint]
 
   let rsp: AnyRsp
@@ -42,6 +58,12 @@ async function route(
     switch (endpoint) {
       case Endpoint.GetDaily:
         rsp = routeDaily()
+        break
+      case Endpoint.GetStats:
+        rsp = await routeStats(new URLSearchParams(query))
+        break
+      case Endpoint.PostResult:
+        rsp = await routeResult(await readBody(reqMsg))
         break
       case Endpoint.OnMenuNewPost:
         rsp = await routeMenuNewPost()
@@ -65,6 +87,45 @@ export function routeDaily(now: Date = new Date()): DailyRsp {
     now: now.toISOString(),
     nextAt: nextBoardAt(now).toISOString(),
   }
+}
+
+/** GET api/stats?day=N: the shared stats for a day (default today). */
+async function routeStats(
+  query: URLSearchParams,
+): Promise<StatsRsp | ErrorRsp> {
+  const today = dayNumber(new Date())
+  const day = query.has('day') ? Number(query.get('day')) : today
+  if (!isRecentDay(day, today)) return {error: 'bad day', status: 400}
+  return readStats(store, day, context.userId)
+}
+
+/** POST api/result: the game the Redditor just finished. */
+async function routeResult(body: string): Promise<StatsRsp | ErrorRsp> {
+  let req: Partial<ResultReq>
+  try {
+    req = JSON.parse(body) as Partial<ResultReq>
+  } catch {
+    return {error: 'bad json', status: 400}
+  }
+  const today = dayNumber(new Date())
+  const day = req?.day ?? Number.NaN
+  if (!isRecentDay(day, today) || !isResult(req))
+    return {error: 'bad result', status: 400}
+  return recordResult(store, day, context.userId, {
+    winner: req.winner,
+    moves: req.moves,
+  })
+}
+
+function readBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = []
+    req.on('data', (c: Buffer) => {
+      chunks.push(c)
+    })
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+    req.on('error', reject)
+  })
 }
 
 const POST_TITLE = 'Daily Sprouts'

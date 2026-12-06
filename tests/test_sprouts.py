@@ -458,7 +458,7 @@ with sync_playwright() as pw:
             route.fulfill(json={"day": 3, "date": "2026-12-08", "variant": "sprouts", "surface": "torus", "n": 3,
                                 "now": "2026-12-08T18:00:00.000Z", "nextAt": "2026-12-09T00:00:00.000Z"})
         else:
-            route.fulfill(json={"day": 3, "players": 12, "wins": 7, "you": {"winner": 1, "moves": 7}})
+            route.fulfill(json={"day": 3, "players": 12, "wins": 7, "you": {"winner": 1, "moves": 7}, "streak": {"days": 3, "best": 5}})
     e.route("**/api/**", stub)
     e.goto(URL.replace("?free", ""))
     e.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #3'")
@@ -471,7 +471,7 @@ with sync_playwright() as pw:
     e.wait_for_function("!document.getElementById('stats').hidden", timeout=5000)
     text = e.evaluate("document.getElementById('stats').textContent")
     posted = [c for c in calls if c[0] == "POST" and c[1] == "result"]
-    check("12 Redditors have played today. 7 beat the computer." in text, f"stats shown after the game: {text!r}")
+    check("12 Redditors have played today. 7 beat the computer." in text and "3 days in a row" in text, f"stats shown after the game: {text!r}")
     win = e.evaluate("document.getElementById('win').textContent")
     check("try a different path" in win and "Player" not in win, f"solo win box wording: {win!r}")
     check(len(posted) == 1 and '"day":3' in posted[0][2], f"result posted once: {posted}")

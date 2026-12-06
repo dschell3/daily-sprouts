@@ -11,6 +11,8 @@ export type GameEnd = {
 
 export type SproutsOptions = {
   onEnd?: (end: GameEnd) => void
+  /** Daily board: the caller owns the header text; the address hash is ignored. */
+  fixedBoard?: boolean
 }
 
 export type SproutsGame = {

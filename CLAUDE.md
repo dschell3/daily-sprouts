@@ -107,7 +107,7 @@ Pass-and-play is what the original does. Options to explore (decide Sun):
 | When | Work |
 |---|---|
 | Sat Dec 5 | Repo set up. Node 24. Bare template in the repo, `npm test` green. Darren: `npx devvit init` + first playtest (see `docs/LAPTOP_SETUP.md`). |
-| Sun Dec 6 | Game playable inside the post. Sizing + touch fixed. |
+| Sun Dec 6 | Game playable inside the post (done Sat night). Daily board (done). Darren: playtest on desktop + phone, report sizing/touch issues. Decide the two-player question. |
 | Mon Dec 7 | Daily board, Redis stats, how-to-play, README. |
 | Tue Dec 8 | Polish. Upload (with my OK). Demo post. Screenshots. Submit by noon. |
 

@@ -70,12 +70,14 @@
             stroke-width="1.5"
           />
         </svg>
-        <span>Daily Sprouts</span>
+        <span>Daily Sprouts <span id="day"></span></span>
       </h1>
-      <div class="seeds" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="seeds" id="seeds" aria-hidden="true">
+        <i></i><i></i><i></i><i></i>
+      </div>
       <p class="sub">
-        A pencil-and-paper game for two. Grow vines between seeds. The last
-        player who can move wins.
+        <span id="board">Today's board</span>. Grow vines between seeds. The
+        last player who can move wins.
       </p>
       <button class="btn solid" id="start-btn" type="button">Play</button>
     </main>

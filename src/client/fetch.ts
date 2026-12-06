@@ -1,58 +1,25 @@
-import {
-  Endpoint,
-  type GetCounterRsp,
-  type IncCounterReq,
-  type IncCounterRsp,
-} from '../shared/api.ts'
+import {type DailyRsp, Endpoint} from '../shared/api.ts'
+import {getDailyBoard, nextBoardAt} from '../shared/daily.ts'
 
-export async function fetchGetCounter(): Promise<GetCounterRsp | undefined> {
-  let rsp
+/**
+ * Today's board from the server. If the server can't be reached (the page opened outside
+ * Reddit, say in the tests) the board is worked out from the device clock instead: it is
+ * the same pure function.
+ */
+export async function fetchDaily(): Promise<DailyRsp> {
   try {
-    rsp = await fetch(Endpoint.GetCounter, {
+    const rsp = await fetch(Endpoint.GetDaily, {
       headers: {Accept: 'application/json'},
     })
+    if (rsp.ok) return (await rsp.json()) as DailyRsp
+    console.error(`HTTP status ${rsp.status}: ${rsp.statusText}`)
   } catch (err) {
-    const msg = `HTTP error: ${err instanceof Error ? err.message : err}`
-    console.error(msg)
-    return
+    console.error(`HTTP error: ${err instanceof Error ? err.message : err}`)
   }
-
-  if (!rsp.ok) {
-    const text = await rsp.text().catch(() => '')
-    const err = `HTTP status ${rsp.status}: ${rsp.statusText}; ${text}`
-    console.error(err)
-    return
+  const now = new Date()
+  return {
+    ...getDailyBoard(now),
+    now: now.toISOString(),
+    nextAt: nextBoardAt(now).toISOString(),
   }
-
-  return (await rsp.json()) as GetCounterRsp
-}
-
-export async function fetchIncCounter(
-  amount: number,
-): Promise<IncCounterRsp | undefined> {
-  const req: IncCounterReq = {amount}
-  let rsp
-  try {
-    rsp = await fetch(Endpoint.IncCounter, {
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-      method: 'POST',
-      body: JSON.stringify(req),
-    })
-  } catch (err) {
-    const msg = `HTTP error: ${err instanceof Error ? err.message : err}`
-    console.error(msg)
-    return
-  }
-
-  if (!rsp.ok) {
-    const text = await rsp.text().catch(() => '')
-    const err = `HTTP status ${rsp.status}: ${rsp.statusText}; ${text}`
-    console.error(err)
-    return
-  }
-
-  return (await rsp.json()) as IncCounterRsp
 }

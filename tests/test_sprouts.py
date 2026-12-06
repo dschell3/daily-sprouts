@@ -15,7 +15,7 @@ class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 server = HTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(PUBLIC)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
-URL = f"http://127.0.0.1:{server.server_port}/game.html"
+URL = f"http://127.0.0.1:{server.server_port}/game.html?free"
 CHROME = os.environ.get("CHROME")  # optional path to a Chrome binary; default uses Playwright's Chromium
 
 def interp(pts, step=4):
@@ -385,6 +385,17 @@ with sync_playwright() as pw:
     m.click("#settingsFold summary")
     m.click("[data-seeds='5']")
     m.screenshot(path=str(OUT / "mobile.png"))
+
+    # Daily board (no ?free): header names the day, the free-play pills are hidden
+    d = br.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    d.goto(URL.replace("?free", ""))
+    d.wait_for_function("document.getElementById('title').textContent.startsWith('Daily Sprouts #')")
+    title, sub = d.evaluate("[document.getElementById('title').textContent, document.getElementById('sub').textContent]")
+    st = d.evaluate("window.__sprouts.state()")
+    check(title.startswith("Daily Sprouts #") and ("seed" in sub or "cross" in sub), f"daily header: {title} / {sub}")
+    check(d.evaluate("document.querySelector('[data-surface]').offsetParent === null"), "surface pills hidden on the daily board")
+    check(3 <= st["n"] <= 6 or st["variant"] == "brussels", f"daily seed count in range: {st['n']} {st['variant']}")
+    d.screenshot(path=str(OUT / "daily.png"))
     br.close()
 
 print("\nFAILURES:", fails if fails else "none")

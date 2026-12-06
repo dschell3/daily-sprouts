@@ -26,3 +26,17 @@ The original game is https://github.com/dschell3/sprouts, a single
   in Reddit's expanded (full-screen) web view.
 - The original Playwright gameplay tests now run against the built page over
   a local http server. All of them pass.
+
+## Dec 6, 2026
+
+- **Daily Sprouts #N.** One shared board per UTC day, the same for everyone.
+  A pure function of the date (`src/shared/daily.ts`) picks the surface
+  (square, torus or Klein bottle), the seed count (3 to 6) and, about one
+  day in five, the Brussels Sprouts variant with 2 or 3 crosses. Day 1 is
+  Dec 6, 2026. Unit-tested: same day gives the same board, the ranges hold,
+  a month covers every surface and both games.
+- The server serves today's board at `api/daily` with its clock; the post
+  shows "Daily Sprouts #N", the board description and a countdown to the
+  next board. The in-feed splash shows the day number and today's seeds.
+- The game's surface and seed pills are hidden on the daily board.
+  `game.html?free` keeps the original free-play mode for the tests.

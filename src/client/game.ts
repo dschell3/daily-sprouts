@@ -1,5 +1,6 @@
 import {countdownText, describeBoard} from '../shared/daily.ts'
-import {fetchDaily} from './fetch.ts'
+import {statsText} from '../shared/statsText.ts'
+import {fetchDaily, postResult} from './fetch.ts'
 import {initSprouts} from './sprouts.js'
 
 // `game.html?free` is free play: every surface and seed count, as in the original game,
@@ -17,8 +18,33 @@ const $ = (id: string): HTMLElement => {
 
 async function daily(): Promise<void> {
   document.body.dataset.daily = '1'
-  const game = initSprouts({fixedBoard: true, opponent})
+  const stats = $('stats')
+  let day = 0
+  // When a game ends, record it and show how the subreddit is doing today. Only this
+  // Redditor's first game of the day counts (the server sees to that).
+  const onEnd = async (end: {winner: 1 | 2; moves: number}): Promise<void> => {
+    if (!day) return
+    const rsp = await postResult({day, winner: end.winner, moves: end.moves})
+    if (!rsp) return
+    stats.replaceChildren(
+      ...statsText(rsp, end).map(text => {
+        const p = document.createElement('p')
+        p.textContent = text
+        return p
+      }),
+    )
+    stats.hidden = false
+  }
+  const game = initSprouts({
+    fixedBoard: true,
+    opponent,
+    onEnd: end => void onEnd(end),
+  })
+  $('btnNew').addEventListener('click', () => {
+    stats.hidden = true
+  })
   const board = await fetchDaily()
+  day = board.day
   game.setup({variant: board.variant, surface: board.surface, n: board.n})
 
   $('title').textContent = `Daily Sprouts #${board.day}`

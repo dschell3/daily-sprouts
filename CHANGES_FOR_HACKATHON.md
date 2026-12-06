@@ -61,3 +61,21 @@ The original game is https://github.com/dschell3/sprouts, a single
   (the computer answers the human's move on its own).
 - Removed the `npm run publish` script. The hackathon wants the app
   unpublished, playtest only.
+
+## Dec 6, 2026 (evening)
+
+- **Shared daily stats in Redis.** When a daily game ends, the client posts
+  the result to `api/result`. The server keeps, per day, how many Redditors
+  finished the board and how many of them beat the computer. Only a
+  Redditor's first finished game of the day counts, so a retry can't pad
+  the numbers; the server tells you which game counted. Keys expire after
+  a week. The win box then says, for example, "12 Redditors have played
+  today. 7 beat the computer." and the in-feed splash shows the same line
+  before you tap Play.
+- The Redis calls sit behind a small store interface, so the server routes
+  are unit-tested with an in-memory fake. The Playwright suite stubs the
+  API to check the end-of-game box, the splash line and that a result is
+  posted exactly once.
+- `devvit.json` now asks for the Redis permission, and the subreddit menu
+  item reads "[Daily Sprouts] New post" (it still had the template's
+  placeholder).

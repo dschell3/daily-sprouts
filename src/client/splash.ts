@@ -1,6 +1,7 @@
 import {requestExpandedMode} from '@devvit/web/client'
 import {describeBoard} from '../shared/daily.ts'
-import {fetchDaily} from './fetch.ts'
+import {playersText} from '../shared/statsText.ts'
+import {fetchDaily, fetchStats} from './fetch.ts'
 
 const startBtn = document.getElementById('start-btn') as HTMLButtonElement
 startBtn.addEventListener('click', ev => requestExpandedMode(ev, 'game'))
@@ -16,6 +17,12 @@ async function showToday(): Promise<void> {
     seeds.replaceChildren(
       ...Array.from({length: board.n}, () => document.createElement('i')),
     )
+  }
+  const stats = await fetchStats(board.day)
+  const line = document.getElementById('stats')
+  if (stats && line) {
+    line.textContent = playersText(stats)
+    line.hidden = false
   }
 }
 

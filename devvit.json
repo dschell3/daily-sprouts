@@ -12,11 +12,14 @@
     }
   },
   "server": {},
+  "permissions": {
+    "redis": true
+  },
   "menu": {
     "items": [
       {
-        "label": "[<% name %>] New Post",
-        "description": "Create a new <% name %> post.",
+        "label": "[Daily Sprouts] New post",
+        "description": "Create a new Daily Sprouts post in this subreddit.",
         "location": "subreddit",
         "endpoint": "/internal/on/menu/new-post"
       }

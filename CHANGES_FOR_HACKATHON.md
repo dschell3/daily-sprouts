@@ -154,8 +154,9 @@ The original game is https://github.com/dschell3/sprouts, a single
 
 - **See it on the torus.** On torus days a card under the board shows the
   garden wrapped onto a 3D donut (three.js), with the seeds and vines where
-  they are on the board, updated after every move. Drag sideways to spin it;
-  it turns slowly on its own otherwise (not with reduced motion). It is a
+  they are on the board, updated after every move. The whole donut fits the
+  frame, and after each move it turns so the middle of the seeds faces you
+  (eased, or at once with reduced motion). Drag to spin it yourself. It is a
   read-only mirror: drawing stays on the square. The middle of the board
   faces out, the glued edges meet on the inside. Colours follow light and
   dark mode.

@@ -1,8 +1,9 @@
 // A read-only 3D mirror of the board on torus days: the garden bed wrapped onto a donut, with
 // the seeds and vines where they are on the board. Loaded on demand (three.js is big), and only
-// animated while its fold is open and the page is visible. Drag sideways to spin it.
+// animated while its fold is open and the page is visible. After every move the donut turns to
+// face the newest vine; a drag spins it by hand.
 import * as THREE from 'three'
-import {pieces, torusPoint} from '../shared/torusMap.ts'
+import {B, pieces, torusPoint} from '../shared/torusMap.ts'
 
 export type Pt = {x: number; y: number}
 export type BoardState = {
@@ -33,8 +34,9 @@ export function mountTorus(host: HTMLElement): TorusView {
   host.replaceChildren(canvas)
 
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50)
-  camera.position.set(0, 3.6, 6.2)
+  // Far enough back that the whole donut (radius 2.23) fits in the square frame.
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50)
+  camera.position.set(0, 3.2, 7.2)
   camera.lookAt(0, 0, 0)
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.3))
   const sun = new THREE.DirectionalLight(0xffffff, 1.6)
@@ -112,24 +114,54 @@ export function mountTorus(host: HTMLElement): TorusView {
 
   let active = false
   let frame = 0
-  let spin = 0.55 // the current turn, radians
-  let tilt = 0.0
-  let lastDraw = 0
+  let spin = 0 // the current turn about the vertical axis, radians
+  let tilt = 0 // and about the horizontal axis
+  let spinTo = 0 // where the turn is heading after a move
+  let tiltTo = 0
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   const draw = (): void => {
     world.rotation.y = spin
     world.rotation.x = tilt
     renderer.render(scene, camera)
   }
-  const loop = (t: number): void => {
+  // Each frame eases the donut toward its target, then stops. Nothing runs while it rests.
+  const loop = (): void => {
     frame = 0
     if (!active) return
-    if (!dragging && !still)
-      spin += 0.0035 * Math.min(2, (t - lastDraw) / 16 || 1) // slow idle turn
-    lastDraw = t
     fit()
+    if (!dragging) {
+      const ds = spinTo - spin
+      const dt = tiltTo - tilt
+      if (Math.abs(ds) + Math.abs(dt) < 0.002) {
+        spin = spinTo
+        tilt = tiltTo
+        draw()
+        return
+      }
+      spin += ds * 0.12
+      tilt += dt * 0.12
+    }
     draw()
     frame = requestAnimationFrame(loop)
+  }
+  const wake = (): void => {
+    if (active && !frame && !document.hidden)
+      frame = requestAnimationFrame(loop)
+  }
+  // Turn so that board column x faces the camera. Only the turn around the ring follows
+  // the board; the tilt goes back to level, since the inside of the ring can never face the
+  // camera anyway and an edge-on donut hides everything.
+  const face = (x: number): void => {
+    const u = (x / B) * 2 * Math.PI
+    let target = -Math.PI / 2 - u
+    target += Math.round((spin - target) / (2 * Math.PI)) * 2 * Math.PI // the short way round
+    spinTo = target
+    tiltTo = 0
+    if (still) {
+      spin = spinTo
+      tilt = tiltTo
+    }
+    wake()
   }
 
   // Sideways drag spins the donut; up and down tilts it a little. The canvas keeps
@@ -153,6 +185,8 @@ export function mountTorus(host: HTMLElement): TorusView {
   })
   const stop = (): void => {
     dragging = false
+    spinTo = spin // stay where the hand left it until the next move
+    tiltTo = tilt
   }
   canvas.addEventListener('pointerup', stop)
   canvas.addEventListener('pointercancel', stop)
@@ -160,7 +194,7 @@ export function mountTorus(host: HTMLElement): TorusView {
     if (document.hidden) {
       if (frame) cancelAnimationFrame(frame)
       frame = 0
-    } else if (active && !frame) frame = requestAnimationFrame(loop)
+    } else wake()
   })
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     recolor()
@@ -198,13 +232,24 @@ export function mountTorus(host: HTMLElement): TorusView {
       m.position.copy(v3(s, 0.02))
       marks.add(m)
     }
+    // Keep the seeds in front: face the middle of them (a circular mean, since x wraps).
+    if (state.spots.length) {
+      let cx = 0
+      let sx = 0
+      for (const p of state.spots) {
+        const u = (p.x / B) * 2 * Math.PI
+        cx += Math.cos(u)
+        sx += Math.sin(u)
+      }
+      face(((Math.atan2(sx, cx) / (2 * Math.PI)) * B + B) % B)
+    }
     fit()
     draw()
   }
 
   const setActive = (on: boolean): void => {
     active = on
-    if (on && !frame && !document.hidden) frame = requestAnimationFrame(loop)
+    if (on) wake()
     if (!on && frame) {
       cancelAnimationFrame(frame)
       frame = 0

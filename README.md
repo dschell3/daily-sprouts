@@ -59,7 +59,8 @@ patch of soil. That changes who wins.
 
 On torus days a card under the board, **See it on the torus**, shows the
 same garden wrapped onto a 3D donut, with every seed and vine where it is on
-the board. It updates after each move; drag sideways to spin it. It answers
+the board. It updates after each move and turns to keep the seeds in front;
+drag to spin it yourself. It answers
 the question the torus raises: a vine that leaves one edge is just going
 round the donut. The Klein bottle has no honest 3D picture (any model of it
 passes through itself), so on Klein days the card is a short note on the

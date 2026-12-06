@@ -7,17 +7,22 @@ import {
   type DailyRsp,
   Endpoint,
   type ErrorRsp,
+  type ShareRsp,
   type StatsRsp,
 } from '../shared/api.ts'
 import {dayNumber, getDailyBoard} from '../shared/daily.ts'
-import {onReq, routeDaily, setStore} from './server.ts'
+import {onReq, routeDaily, setCommenter, setStore} from './server.ts'
+import {fakeCommenter} from './share.test.ts'
 import {fakeStore} from './stats.test.ts'
 
 let server: Server
 let serverURL: string
 
+const reddit = fakeCommenter()
+
 before(async () => {
   setStore(fakeStore())
+  setCommenter(reddit)
   server = createServer(async (req, rsp) => {
     await runWithContext(
       {
@@ -134,5 +139,33 @@ test('bad results are refused', async () => {
     assert.equal(rsp.status, 400, JSON.stringify(body))
   }
   const rsp = await fetch(`${serverURL}/${Endpoint.GetStats}?day=${day + 5}`)
+  assert.equal(rsp.status, 400)
+})
+
+test('POST api/share', async () => {
+  const day = dayNumber(new Date())
+  const post = (body: unknown): Promise<Response> =>
+    fetch(`${serverURL}/${Endpoint.PostShare}`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  // The result test above recorded a win for t2_123 today.
+  let rsp = await post({day, note: '  Loops!  '})
+  assert.equal(rsp.status, 200)
+  assert.deepEqual<ShareRsp>(await rsp.json(), {
+    url: 'https://reddit.com/c/t1_1',
+  })
+  assert.equal(reddit.posted.length, 1)
+  assert.equal(reddit.posted[0]?.id, 't3_123')
+  assert.equal(reddit.posted[0]?.runAs, 'USER')
+  assert.match(
+    reddit.posted[0]?.text ?? '',
+    /^Daily Sprouts #\d+ \(.*\): I beat the computer in 7 moves\.\n\nLoops!$/,
+  )
+  rsp = await post({day})
+  assert.equal(rsp.status, 409)
+  rsp = await post({day, note: 'x'.repeat(281)})
+  assert.equal(rsp.status, 400)
+  rsp = await post({day: day + 1})
   assert.equal(rsp.status, 400)
 })

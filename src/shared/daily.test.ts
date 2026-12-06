@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {
   BRUSSELS_DAYS,
+  dateOfDay,
   dayNumber,
   getDailyBoard,
   LAUNCH_DATE_UTC,
@@ -61,4 +62,12 @@ test('next board is the following UTC midnight', () => {
     nextBoardAt(utc('2026-12-08T18:00:00')).toISOString(),
     '2026-12-09T00:00:00.000Z',
   )
+})
+
+test('dateOfDay is the inverse of dayNumber', () => {
+  assert.equal(dateOfDay(1).toISOString(), `${LAUNCH_DATE_UTC}T00:00:00.000Z`)
+  for (const day of [1, 2, 3, 30, 400]) {
+    assert.equal(dayNumber(dateOfDay(day)), day)
+    assert.equal(getDailyBoard(dateOfDay(day)).day, day)
+  }
 })

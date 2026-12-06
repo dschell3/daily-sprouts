@@ -13,7 +13,10 @@
   },
   "server": {},
   "permissions": {
-    "redis": true
+    "redis": true,
+    "reddit": {
+      "asUser": ["SUBMIT_COMMENT"]
+    }
   },
   "menu": {
     "items": [

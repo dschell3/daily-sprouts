@@ -15,6 +15,7 @@ export type Store = {
   hSet(key: string, fieldValues: Record<string, string>): Promise<number>
   hGetAll(key: string): Promise<Record<string, string>>
   expire(key: string, seconds: number): Promise<void>
+  del(...keys: string[]): Promise<void>
 }
 
 /** Keep a day's stats for a week. Nobody looks at older boards. */
@@ -81,7 +82,7 @@ async function extendStreak(
 }
 
 /** The streak as seen on `day`: alive if the last game was on that day or the day before. */
-async function readStreak(
+export async function readStreak(
   store: Store,
   day: number,
   userId: string,
@@ -92,6 +93,16 @@ async function readStreak(
   return {days: alive ? Number(h.days ?? 0) : 0, best: Number(h.best ?? 0)}
 }
 
+/** This user's first result of the day, if any. */
+export async function readResult(
+  store: Store,
+  day: number,
+  userId: string,
+): Promise<Result | null> {
+  const you = await store.get(userKey(day, userId))
+  return you ? (JSON.parse(you) as Result) : null
+}
+
 /** The day's stats and, if known, this user's first result of the day. */
 export async function readStats(
   store: Store,
@@ -99,12 +110,11 @@ export async function readStats(
   userId: string | undefined,
 ): Promise<StatsRsp> {
   const hash = await store.hGetAll(dayKey(day))
-  const you = userId ? await store.get(userKey(day, userId)) : undefined
   return {
     day,
     players: Number(hash.players ?? 0),
     wins: Number(hash.wins ?? 0),
-    you: you ? (JSON.parse(you) as Result) : null,
+    you: userId ? await readResult(store, day, userId) : null,
     streak: userId ? await readStreak(store, day, userId) : null,
   }
 }

@@ -37,6 +37,9 @@ export function fakeStore(): Store & {data: Map<string, unknown>} {
       return {...((data.get(key) ?? {}) as Record<string, string>)}
     },
     async expire() {},
+    async del(...keys) {
+      for (const k of keys) data.delete(k)
+    },
   }
 }
 

@@ -37,6 +37,13 @@ export function dateKey(date: Date): string {
 }
 
 /** Days since launch, counting launch day as 1. Before launch the number is 0 or negative. */
+/** The UTC start of Daily Sprouts #day. The inverse of dayNumber. */
+export function dateOfDay(day: number): Date {
+  return new Date(
+    Date.parse(`${LAUNCH_DATE_UTC}T00:00:00Z`) + (day - 1) * 86400000,
+  )
+}
+
 export function dayNumber(date: Date): number {
   const launch = Date.parse(`${LAUNCH_DATE_UTC}T00:00:00Z`)
   return Math.floor((utcDayStart(date).getTime() - launch) / DAY_MS) + 1

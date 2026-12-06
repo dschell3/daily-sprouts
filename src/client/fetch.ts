@@ -2,6 +2,8 @@ import {
   type DailyRsp,
   Endpoint,
   type ResultReq,
+  type ShareReq,
+  type ShareRsp,
   type StatsRsp,
 } from '../shared/api.ts'
 import {getDailyBoard, nextBoardAt} from '../shared/daily.ts'
@@ -55,4 +57,30 @@ async function getJson<T>(url: string, init?: RequestInit): Promise<T | null> {
     console.error(`HTTP error: ${err instanceof Error ? err.message : err}`)
   }
   return null
+}
+
+/** Comment the recorded result on the post. The error text is meant for the screen. */
+export async function postShare(
+  req: ShareReq,
+): Promise<{ok: true; url: string} | {ok: false; error: string}> {
+  try {
+    const rsp = await fetch(Endpoint.PostShare, {
+      method: 'POST',
+      headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
+      body: JSON.stringify(req),
+    })
+    const body = (await rsp.json()) as ShareRsp | {error?: string}
+    if (rsp.ok && 'url' in body) return {ok: true, url: body.url}
+    const error =
+      'error' in body && body.error && rsp.status < 500
+        ? body.error
+        : 'Reddit did not take the comment. Try again in a moment.'
+    return {ok: false, error}
+  } catch (err) {
+    console.error(`HTTP error: ${err instanceof Error ? err.message : err}`)
+    return {
+      ok: false,
+      error: 'Reddit did not take the comment. Try again in a moment.',
+    }
+  }
 }

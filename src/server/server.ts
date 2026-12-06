@@ -11,9 +11,12 @@ import {
   EndpointMethod,
   type ErrorRsp,
   type ResultReq,
+  type ShareReq,
+  type ShareRsp,
   type StatsRsp,
 } from '../shared/api.ts'
 import {dayNumber, getDailyBoard, nextBoardAt} from '../shared/daily.ts'
+import {type Commenter, redditCommenter, shareResult} from './share.ts'
 import {
   isRecentDay,
   isResult,
@@ -22,12 +25,22 @@ import {
   type Store,
 } from './stats.ts'
 
-type AnyRsp = DailyRsp | StatsRsp | UiResponse | TriggerResponse | ErrorRsp
+type AnyRsp =
+  | DailyRsp
+  | StatsRsp
+  | ShareRsp
+  | UiResponse
+  | TriggerResponse
+  | ErrorRsp
 
 /** Where the stats live. Redis on Reddit; the tests swap in a fake. */
 let store: Store = redis
 export function setStore(s: Store): void {
   store = s
+}
+let commenter: Commenter = redditCommenter
+export function setCommenter(c: Commenter): void {
+  commenter = c
 }
 
 export async function onReq(
@@ -64,6 +77,9 @@ async function route(
         break
       case Endpoint.PostResult:
         rsp = await routeResult(await readBody(reqMsg))
+        break
+      case Endpoint.PostShare:
+        rsp = await routeShare(await readBody(reqMsg))
         break
       case Endpoint.OnMenuNewPost:
         rsp = await routeMenuNewPost()
@@ -115,6 +131,28 @@ async function routeResult(body: string): Promise<StatsRsp | ErrorRsp> {
     winner: req.winner,
     moves: req.moves,
   })
+}
+
+/** The longest note a share may carry. Reddit allows far more; this keeps the thread tidy. */
+const NOTE_MAX = 280
+
+/** POST api/share: comment the Redditor's recorded result on the post, as them. */
+async function routeShare(body: string): Promise<ShareRsp | ErrorRsp> {
+  let req: Partial<ShareReq>
+  try {
+    req = JSON.parse(body) as Partial<ShareReq>
+  } catch {
+    return {error: 'bad json', status: 400}
+  }
+  const today = dayNumber(new Date())
+  const day = req?.day ?? Number.NaN
+  const note = typeof req?.note === 'string' ? req.note.trim() : ''
+  if (!isRecentDay(day, today) || note.length > NOTE_MAX)
+    return {error: 'bad share', status: 400}
+  const {postId, userId} = context
+  if (!postId) return {error: 'not in a post', status: 400}
+  if (!userId) return {error: 'Log in to share your result.', status: 401}
+  return shareResult(store, commenter, {postId, userId, day, note})
 }
 
 function readBody(req: IncomingMessage): Promise<string> {

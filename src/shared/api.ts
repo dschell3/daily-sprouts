@@ -36,11 +36,18 @@ export type StatsRsp = {
   streak: Streak | null
 }
 
+/** Body of POST api/share: comment the recorded result for `day` on the post. */
+export type ShareReq = {day: number; note?: string}
+
+/** The comment that was posted. */
+export type ShareRsp = {url: string}
+
 export type Endpoint = (typeof Endpoint)[keyof typeof Endpoint]
 export const Endpoint = {
   GetDaily: 'api/daily',
   GetStats: 'api/stats',
   PostResult: 'api/result',
+  PostShare: 'api/share',
   OnAppInstall: 'internal/on/app/install',
   OnMenuNewPost: 'internal/on/menu/new-post',
 } as const
@@ -49,6 +56,7 @@ export const EndpointMethod = {
   [Endpoint.GetDaily]: 'GET',
   [Endpoint.GetStats]: 'GET',
   [Endpoint.PostResult]: 'POST',
+  [Endpoint.PostShare]: 'POST',
   [Endpoint.OnAppInstall]: 'POST',
   [Endpoint.OnMenuNewPost]: 'POST',
 } as const satisfies {[endpoint: string]: 'GET' | 'POST'}

@@ -62,8 +62,11 @@ patch of soil. That changes who wins.
 The win box names the winner and how long the game took. With *n* seeds a
 game can never go past 3*n* − 1 moves; the box asks why. Under it, the
 shared stats say how many Redditors finished today's board and how many beat
-the computer. Tap **Play again** for another go at the same board (it won't
-change your recorded result), or come back tomorrow for a new one.
+the computer, and how many days in a row you have played. **Share my
+result** posts your result as a comment on the post, under your own name,
+with a note if you add one. Nothing is posted unless you tap it. Tap **Play
+again** for another go at the same board (it won't change your recorded
+result), or come back tomorrow for a new one.
 
 The side cards hold the rules, notes on the surfaces, a move log, settings
 (Auto or Challenge, helpers on or off) and, for the curious, some of the
@@ -83,9 +86,11 @@ is a plain web page and whose server is a small Node http server.
 - `src/shared/daily.ts` is the pure function from a UTC date to the day's
   board. `src/shared/statsText.ts` turns the numbers into sentences.
 - `src/server/server.ts` serves `api/daily` (today's board and the server
-  clock), `api/stats` and `api/result`. `src/server/stats.ts` keeps the
-  per-day numbers in Redis behind a small store interface, so the routes
-  are unit-tested with an in-memory fake.
+  clock), `api/stats`, `api/result` and `api/share`. `src/server/stats.ts`
+  keeps the per-day numbers and the streaks in Redis behind a small store
+  interface, and `src/server/share.ts` posts the result comment through a
+  one-method Reddit interface, so the routes are unit-tested with in-memory
+  fakes.
 - The computer opponent lives in `src/client/sprouts.js`. It picks a random
   open face from the game's own region analysis, finds a path through the
   free space with a breadth-first search on the analysis raster, and feeds

@@ -454,7 +454,9 @@ with sync_playwright() as pw:
     def stub(route):
         url = route.request.url
         calls.append((route.request.method, url.split("/")[-1], route.request.post_data))
-        if url.endswith("api/daily"):
+        if url.endswith("api/share"):
+            route.fulfill(json={"url": "https://www.reddit.com/r/daily_sprouts_dev/comments/x/y/z"})
+        elif url.endswith("api/daily"):
             route.fulfill(json={"day": 3, "date": "2026-12-08", "variant": "sprouts", "surface": "torus", "n": 3,
                                 "now": "2026-12-08T18:00:00.000Z", "nextAt": "2026-12-09T00:00:00.000Z"})
         else:
@@ -475,6 +477,13 @@ with sync_playwright() as pw:
     win = e.evaluate("document.getElementById('win').textContent")
     check("try a different path" in win and "Player" not in win, f"solo win box wording: {win!r}")
     check(len(posted) == 1 and '"day":3' in posted[0][2], f"result posted once: {posted}")
+    # Share my result: a separate button; the note goes along; posted once
+    e.fill("#shareNote", "Loops are the trick.")
+    e.click("#btnShare")
+    e.wait_for_function("document.getElementById('shareMsg').textContent.startsWith('Posted')", timeout=5000)
+    shares = [c for c in calls if c[0] == "POST" and c[1] == "share"]
+    check(len(shares) == 1 and '"day":3' in shares[0][2] and "Loops are the trick." in shares[0][2], f"share posted once with the note: {shares}")
+    check(e.evaluate("document.getElementById('btnShare').hidden"), "share button gone after posting")
     e.screenshot(path=str(OUT / "daily_over.png"))
     e.click("#btnNew")
     check(e.evaluate("document.getElementById('stats').hidden"), "stats box hidden again on Play again")

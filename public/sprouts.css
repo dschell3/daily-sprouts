@@ -155,6 +155,15 @@
   .stats { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--btn-bg); color: var(--ink); font-size: 0.93rem; }
   .stats p { margin: 0; }
   .stats p + p { margin-top: 4px; }
+  .share { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .share input {
+    flex: 1 1 160px; min-height: 42px; padding: 0 10px; font: inherit; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  }
+  .share .btn { padding: 8px 14px; min-height: 42px; }
+  .share .share-msg { flex-basis: 100%; margin: 0; color: var(--muted); }
+  .share .share-msg:empty { display: none; }
+  .quiet.inline { display: inline; margin: 0; padding: 0; min-height: 0; font-size: inherit; color: var(--ink); }
 
   .controls { display: flex; gap: 8px; margin-top: 12px; }
   .controls .btn { flex: 1; }

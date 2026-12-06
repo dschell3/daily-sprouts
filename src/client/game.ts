@@ -1,6 +1,7 @@
+import {navigateTo} from '@devvit/web/client'
 import {countdownText, describeBoard} from '../shared/daily.ts'
 import {statsText} from '../shared/statsText.ts'
-import {fetchDaily, postResult} from './fetch.ts'
+import {fetchDaily, postResult, postShare} from './fetch.ts'
 import {initSprouts} from './sprouts.js'
 
 // `game.html?free` is free play: every surface and seed count, as in the original game,
@@ -33,7 +34,43 @@ async function daily(): Promise<void> {
         return p
       }),
     )
+    // Logged in with a recorded result: offer to comment it, as a separate choice.
+    if (rsp.you && !shared) stats.append(shareForm())
     stats.hidden = false
+  }
+  let shared = false
+  const shareForm = (): HTMLFormElement => {
+    const form = document.createElement('form')
+    form.className = 'share'
+    form.innerHTML = `
+      <input id="shareNote" type="text" maxlength="280" placeholder="Add a note (optional)" aria-label="Note for your comment">
+      <button class="btn" type="submit" id="btnShare">Share my result</button>
+      <p class="share-msg" id="shareMsg" aria-live="polite"></p>`
+    const note = form.querySelector('input') as HTMLInputElement
+    const btn = form.querySelector('button') as HTMLButtonElement
+    const msg = form.querySelector('p') as HTMLParagraphElement
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault()
+      btn.disabled = true
+      msg.textContent = 'Posting\u2026'
+      const rsp = await postShare({day, note: note.value.trim()})
+      if (rsp.ok) {
+        shared = true
+        note.hidden = true
+        btn.hidden = true
+        msg.textContent = 'Posted in the comments. '
+        const view = document.createElement('button')
+        view.type = 'button'
+        view.className = 'quiet inline'
+        view.textContent = 'View it'
+        view.addEventListener('click', () => navigateTo(rsp.url))
+        msg.append(view)
+      } else {
+        msg.textContent = rsp.error
+        btn.disabled = false
+      }
+    })
+    return form
   }
   const game = initSprouts({
     fixedBoard: true,

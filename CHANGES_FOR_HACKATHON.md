@@ -103,3 +103,17 @@ The original game is https://github.com/dschell3/sprouts, a single
   play today to keep a run alive. Only the first game of a day moves the
   streak, and a late result for yesterday's board never moves it backwards.
   Unit-tested (consecutive days, a gap, best kept, anonymous users).
+
+## Dec 6, 2026 (later still)
+
+- **Share my result.** After a game the win box offers a separate "Share my
+  result" button with an optional note. It posts a comment on the post on
+  the Redditor's behalf (Devvit user action, `SUBMIT_COMMENT`), for example
+  "Daily Sprouts #3 (Torus · 3 seeds): I beat the computer in 7 moves. 3
+  days in a row." Following Reddit's game-score guidance: nothing is posted
+  without the tap; a score-only comment replies to one pinned prompt that
+  the app makes on the post the first time it is needed; a comment with a
+  note is a top-level comment of the player's own; once per day. The
+  server composes the text from the recorded result, so the comment can't
+  claim a score that wasn't played. Unit-tested with a fake Reddit; the
+  Playwright suite checks the button posts once with the note.

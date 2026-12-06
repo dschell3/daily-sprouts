@@ -430,6 +430,10 @@ with sync_playwright() as pw:
     check(title.startswith("Daily Sprouts #") and ("seed" in sub or "cross" in sub), f"daily header: {title} / {sub}")
     check(d.evaluate("document.querySelector('[data-surface]').offsetParent === null"), "surface pills hidden on the daily board")
     check(3 <= st["n"] <= 6 or st["variant"] == "brussels", f"daily seed count in range: {st['n']} {st['variant']}")
+    first = d.evaluate("getComputedStyle(document.querySelector('aside .card')).order === '0' && getComputedStyle(document.querySelector('.how-card')).order === '-1' && document.querySelector('.free-only.card').offsetParent === null")
+    check(first, "daily: rules card first in the sidebar, scoreboard hidden")
+    how = d.evaluate("[document.getElementById('howSprouts').open, document.getElementById('howSurface').hidden, document.querySelector('.daily-only').offsetParent !== null, document.getElementById('msg').textContent]")
+    check(how[0] and how[1] == (st["surface"] == "square") and how[2] and "computer" in how[3], f"daily how-to-play open, surface notes only on a wrapped surface, solo text shown: {how}")
     d.screenshot(path=str(OUT / "daily.png"))
 
     # Daily board offline: the stats server can't be reached, so the win box shows but the
@@ -451,13 +455,15 @@ with sync_playwright() as pw:
         url = route.request.url
         calls.append((route.request.method, url.split("/")[-1], route.request.post_data))
         if url.endswith("api/daily"):
-            route.fulfill(json={"day": 3, "date": "2026-12-08", "variant": "sprouts", "surface": "square", "n": 3,
+            route.fulfill(json={"day": 3, "date": "2026-12-08", "variant": "sprouts", "surface": "torus", "n": 3,
                                 "now": "2026-12-08T18:00:00.000Z", "nextAt": "2026-12-09T00:00:00.000Z"})
         else:
             route.fulfill(json={"day": 3, "players": 12, "wins": 7, "you": {"winner": 1, "moves": 7}})
     e.route("**/api/**", stub)
     e.goto(URL.replace("?free", ""))
     e.wait_for_function("document.getElementById('title').textContent === 'Daily Sprouts #3'")
+    how = e.evaluate("[document.getElementById('howSurface').hidden, document.getElementById('howSurface').open]")
+    check(how == [False, True], f"torus day: surface notes shown and open: {how}")
     for _ in range(12):
         if e.evaluate("window.__sprouts.state().over") or not e.evaluate("window.__sprouts.cpu()"):
             break
@@ -466,6 +472,8 @@ with sync_playwright() as pw:
     text = e.evaluate("document.getElementById('stats').textContent")
     posted = [c for c in calls if c[0] == "POST" and c[1] == "result"]
     check("12 Redditors have played today. 7 beat the computer." in text, f"stats shown after the game: {text!r}")
+    win = e.evaluate("document.getElementById('win').textContent")
+    check("try a different path" in win and "Player" not in win, f"solo win box wording: {win!r}")
     check(len(posted) == 1 and '"day":3' in posted[0][2], f"result posted once: {posted}")
     e.screenshot(path=str(OUT / "daily_over.png"))
     e.click("#btnNew")

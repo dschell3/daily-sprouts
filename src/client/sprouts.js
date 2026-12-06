@@ -2,6 +2,8 @@
 // single-file browser version (dschell3/sprouts, index.html) with the game logic unchanged.
 // `initSprouts(opts)` wires it to the markup in game.html and returns a small API.
 //   opts.onEnd({ winner, moves, n, surface, variant })  called when a game ends
+//   opts.fixedBoard  true for the daily board: the header text and the address hash are
+//                    left to the caller, and the game/seed/surface pills are not used
 export function initSprouts(opts = {}) {
 
   // ---- Board geometry (board units; the bed is B x B) ----
@@ -843,13 +845,15 @@ export function initSprouts(opts = {}) {
   function renderSettings() {
     const br = brussels();
     document.querySelectorAll('[data-game]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.game === variant)));
-    $('title').textContent = br ? 'Brussels Sprouts' : 'Sprouts';
-    $('sub').textContent = br
-      ? 'Join free arms with vines. Every vine grows a new cross. If you can’t join two arms on your turn, you lose.'
-      : 'Grow vines between seeds. Every vine sprouts a new seed. If you can’t grow a vine on your turn, you lose.';
-    $('switch').innerHTML = br
-      ? 'Playing Brussels Sprouts · <a href="#sprouts">Switch to Sprouts</a>'
-      : 'Playing Sprouts · <a href="#brussels">Switch to Brussels Sprouts</a>';
+    if (!opts.fixedBoard) {
+      $('title').textContent = br ? 'Brussels Sprouts' : 'Sprouts';
+      $('sub').textContent = br
+        ? 'Join free arms with vines. Every vine grows a new cross. If you can’t join two arms on your turn, you lose.'
+        : 'Grow vines between seeds. Every vine sprouts a new seed. If you can’t grow a vine on your turn, you lose.';
+      $('switch').innerHTML = br
+        ? 'Playing Brussels Sprouts · <a href="#sprouts">Switch to Sprouts</a>'
+        : 'Playing Sprouts · <a href="#brussels">Switch to Brussels Sprouts</a>';
+    }
     $('seedLabel').textContent = br ? 'Starting crosses' : 'Starting seeds';
     $('helpersNote').textContent = br
       ? 'Green tips mark the free arms. A cross with no free arms turns grey.'
@@ -915,11 +919,12 @@ export function initSprouts(opts = {}) {
     n = Math.min(hi, Math.max(lo, n));
     buildSeedPills();
     const hash = variant === 'sprouts' ? '' : '#' + variant;
-    if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
+    if (!opts.fixedBoard && location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
     newGame();
   }
   document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => setVariant(b.dataset.game)));
   window.addEventListener('hashchange', () => {
+    if (opts.fixedBoard) return;
     const v = location.hash.replace('#', '') || 'sprouts';
     if (v !== variant && v in SEEDS) setVariant(v);
   });
@@ -977,7 +982,7 @@ export function initSprouts(opts = {}) {
     newGame();
   }
 
-  variant = (location.hash.replace('#', '') in SEEDS) ? location.hash.replace('#', '') : 'sprouts';
+  if (!opts.fixedBoard) variant = (location.hash.replace('#', '') in SEEDS) ? location.hash.replace('#', '') : 'sprouts';
   if (brussels()) n = Math.min(SEEDS.brussels[1], Math.max(SEEDS.brussels[0], n));
   buildSeedPills();
   newGame();

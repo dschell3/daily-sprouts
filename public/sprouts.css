@@ -196,3 +196,6 @@
   details li { margin: 3px 0; }
   details + details { margin-top: 10px; }
   footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding-top: 16px; }
+
+  /* The daily board fixes game, seeds and surface, so those settings rows are hidden */
+  body[data-daily] .free-only { display: none; }

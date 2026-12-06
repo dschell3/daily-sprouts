@@ -141,3 +141,11 @@ The original game is https://github.com/dschell3/sprouts, a single
 - Test harness: the stroke helper scrolls the board into view first (a
   taller settings card had scrolled the top edge off screen), and the daily
   game loops cope with the computer conceding a cramped random game.
+
+## Dec 7, 2026 (rounder vines)
+
+- The computer's vines are rounder. Its path comes from a search on a pixel
+  grid, which drew right angles. Where there is room the path is now
+  sampled more coarsely and averaged more before it is drawn, so corners
+  melt into curves; in tight spots it falls back to the raw path. Self-play
+  over 24 games on all three surfaces ends as often as before.

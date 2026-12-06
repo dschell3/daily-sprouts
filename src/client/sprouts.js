@@ -838,7 +838,7 @@ export function initSprouts(opts = {}) {
 
   // Pixel path -> pieces of board points (a new piece after each seam crossing), thinned to
   // every 6th pixel and, if `smooth`, rounded off with a couple of averaging passes.
-  function pathPieces(path, passes) {
+  function pathPieces(path, passes, step = 6) {
     const pieces = [[]];
     for (let k = 0; k < path.length; k++) {
       if (k > 0) {
@@ -847,7 +847,7 @@ export function initSprouts(opts = {}) {
         if (!adjacent) pieces.push([]);
       }
       const piece = pieces[pieces.length - 1];
-      if (piece.length === 0 || k === path.length - 1 || k % 6 === 0 || !pieceContinues(path, k)) piece.push(pixelPt(path[k]));
+      if (piece.length === 0 || k === path.length - 1 || k % step === 0 || !pieceContinues(path, k)) piece.push(pixelPt(path[k]));
     }
     for (const piece of pieces) for (let pass = 0; pass < passes; pass++) {
       for (let i = 1; i < piece.length - 1; i++) {
@@ -935,9 +935,11 @@ export function initSprouts(opts = {}) {
     for (const g of goalRays) goal[g.c] = 1;
     const path = bfs(starts, label, margin, loop);
     if (!path) { why.push('no path'); return false; }
-    // Rounder vines where there is room; the raw path as a last resort.
-    for (const passes of [margin >= 18 ? 4 : 2, 0]) {
-      if (strokePieces(a, pathPieces(path, passes), T, why)) return true;
+    // Rounder vines where there is room: sample the grid path more coarsely and average it
+    // more, so the corners of the 4-connected search melt away. The raw path is the last resort.
+    const rounding = margin >= 30 ? [[14, 8], [8, 4]] : margin >= 18 ? [[10, 6], [6, 3]] : margin >= 10 ? [[8, 4], [6, 2]] : [[6, 2]];
+    for (const [step, passes] of [...rounding, [6, 0]]) {
+      if (strokePieces(a, pathPieces(path, passes, step), T, why)) return true;
     }
     return false;
   }
